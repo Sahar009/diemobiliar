@@ -1,0 +1,989 @@
+// Die Mobiliar Demo — Prisma schema
+// Phase 1: Foundation. Covers all entities required by PRD §11.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+  DISABLED
+}
+
+enum RoleName {
+  CUSTOMER
+  AGENT
+  SUPPORT_OFFICER
+  CLAIMS_OFFICER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum PricingStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum QuoteStatus {
+  ACTIVE
+  EXPIRED
+  CONVERTED
+  CANCELLED
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  INFORMATION_REQUESTED
+  APPROVED
+  REJECTED
+  ISSUED
+  CANCELLED
+}
+
+enum PolicyStatus {
+  ACTIVE
+  PENDING_PAYMENT
+  EXPIRED
+  CANCELLED
+  RENEWED
+}
+
+enum ClaimStatus {
+  SUBMITTED
+  REVIEWING
+  INFORMATION_REQUESTED
+  APPROVED
+  REJECTED
+  SETTLING
+  SETTLED
+  CLOSED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentOutcome {
+  SUCCESS
+  FAILURE
+  DECLINE
+  INSUFFICIENT_FUNDS
+  PENDING
+  CANCEL
+  REFUND
+  PARTIAL_REFUND
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum DocumentEntityType {
+  QUOTE
+  APPLICATION
+  POLICY
+  CLAIM
+  INVOICE
+  PAYMENT
+  USER
+  TICKET
+  MESSAGE
+  GENERAL
+}
+
+enum ConversationStatus {
+  OPEN
+  RESOLVED
+  CLOSED
+}
+
+enum ParticipantType {
+  CUSTOMER
+  STAFF
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  GENERAL
+  BILLING
+  CLAIMS
+  POLICY
+  TECHNICAL
+  COMPLAINT
+}
+
+enum NotificationType {
+  QUOTE
+  APPLICATION
+  POLICY
+  PAYMENT
+  CLAIM
+  SUPPORT
+  MESSAGE
+  SYSTEM
+}
+
+enum CmsContentType {
+  PAGE
+  ARTICLE
+  FAQ
+  BANNER
+}
+
+enum CmsStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  STATUS_CHANGE
+  ASSIGN
+  APPROVE
+  REJECT
+  ISSUE
+  SETTLE
+  REFUND
+  EXPORT
+  SETTINGS_UPDATE
+  OTHER
+}
+
+enum BillingFrequency {
+  ANNUAL
+  SEMI_ANNUAL
+  QUARTERLY
+  MONTHLY
+}
+
+enum ChangeRequestType {
+  RENEWAL
+  CANCELLATION
+  AMENDMENT
+  ADDON
+  DEDUCTIBLE
+}
+
+enum ChangeRequestStatus {
+  REQUESTED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  APPLIED
+  CANCELLED
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  phone             String?
+  dateOfBirth       DateTime?
+  addressLine1      String?
+  addressLine2      String?
+  postalCode        String?
+  city              String?
+  canton            String?
+  country           String     @default("CH")
+  language          String     @default("de")
+  status            UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt   DateTime?
+  lastLoginAt       DateTime?
+  failedLoginCount  Int        @default(0)
+  lockedUntil       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  roles             UserRole[]
+  sessions          Session[]
+  tokens            AuthToken[]
+  quotes            Quote[]
+  applications      Application[]
+  claims            Claim[]
+  policies          Policy[]            @relation("PolicyHolder")
+  invoices          Invoice[]
+  payments          Payment[]
+  documents         Document[]
+  notifications     Notification[]
+  conversations     ConversationParticipant[]
+  messages          Message[]
+  ticketsRequested  SupportTicket[]     @relation("TicketRequester")
+  ticketsAssigned   SupportTicket[]     @relation("TicketAssignee")
+  ticketReplies     TicketReply[]
+  staffAssignments  StaffAssignment[]
+  auditLogs         AuditLog[]
+  internalNotes     InternalNote[]
+  contactRequests   ContactRequest[]
+  changeRequests    PolicyChangeRequest[] @relation("ChangeRequester")
+
+  @@index([status])
+  @@index([email])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        RoleName @unique
+  description String?
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "claims.settle"
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  refreshHash  String    @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  type      TokenType
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+// ───────────────────────────── Catalog ─────────────────────────────
+
+model ProductCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@map("product_categories")
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  code           String        @unique
+  slug           String        @unique
+  name           String
+  categoryId     String
+  category       ProductCategory @relation(fields: [categoryId], references: [id])
+  summary        String?
+  description    String?       @db.Text
+  heroImageUrl   String?
+  benefits       Json?
+  coverages      Json?
+  exclusions     Json?
+  addOns         Json?
+  deductibles    Json?
+  eligibility    Json?
+  faqs           Json?
+  seoTitle       String?
+  seoDescription String?
+  status         ProductStatus @default(DRAFT)
+  isFeatured     Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  plans          CoveragePlan[]
+  pricingVersions PricingVersion[]
+  quotes         Quote[]
+  applications   Application[]
+  policies       Policy[]
+
+  @@index([categoryId, status])
+  @@map("products")
+}
+
+model CoveragePlan {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  description String?
+  coverage    Json?
+  limits      Json?
+  isDefault   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quotes Quote[]
+
+  @@unique([productId, code])
+  @@map("coverage_plans")
+}
+
+model PricingVersion {
+  id          String        @id @default(cuid())
+  productId   String
+  product     Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  version     Int
+  status      PricingStatus @default(DRAFT)
+  rules       Json          // basePremium, factors, deductibles, addons, discounts
+  currency    String        @default("CHF")
+  validFrom   DateTime      @default(now())
+  validTo     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  quotes Quote[]
+
+  @@unique([productId, version])
+  @@index([productId, status])
+  @@map("pricing_versions")
+}
+
+// ───────────────────────────── Sales ─────────────────────────────
+
+model Quote {
+  id               String      @id @default(cuid())
+  reference        String      @unique
+  userId           String?
+  user             User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  productId        String
+  product          Product     @relation(fields: [productId], references: [id])
+  planId           String?
+  plan             CoveragePlan? @relation(fields: [planId], references: [id])
+  pricingVersionId String
+  pricingVersion   PricingVersion @relation(fields: [pricingVersionId], references: [id])
+  status           QuoteStatus @default(ACTIVE)
+  currency         String      @default("CHF")
+  basePremium      Decimal     @db.Decimal(12, 2)
+  adjustments      Json?
+  discounts        Json?
+  addOns           Json?
+  taxes            Decimal     @default(0) @db.Decimal(12, 2)
+  annualPremium    Decimal     @db.Decimal(12, 2)
+  monthlyPremium   Decimal     @db.Decimal(12, 2)
+  breakdown        Json?
+  riskAttributes   Json?
+  billingFrequency BillingFrequency @default(ANNUAL)
+  expiresAt        DateTime
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  applications Application[]
+  policies     Policy[]
+
+  @@index([userId, status])
+  @@index([expiresAt])
+  @@map("quotes")
+}
+
+model Application {
+  id               String            @id @default(cuid())
+  reference        String            @unique
+  userId           String
+  user             User              @relation(fields: [userId], references: [id])
+  quoteId          String?
+  quote            Quote?            @relation(fields: [quoteId], references: [id])
+  productId        String
+  product          Product           @relation(fields: [productId], references: [id])
+  status           ApplicationStatus @default(DRAFT)
+  data             Json?             // applicant answers
+  reviewerId       String?
+  rejectionReason  String?           @db.Text
+  infoRequest      String?           @db.Text
+  submittedAt      DateTime?
+  reviewedAt       DateTime?
+  decidedAt        DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  policy    Policy?
+  events    ApplicationEvent[]
+
+  @@index([userId, status])
+  @@index([reviewerId, status])
+  @@map("applications")
+}
+
+model ApplicationEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actorId       String?
+  action        String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus?
+  note          String?  @db.Text
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([applicationId])
+  @@map("application_events")
+}
+
+model Policy {
+  id               String       @id @default(cuid())
+  policyNumber     String       @unique
+  userId           String
+  user             User         @relation("PolicyHolder", fields: [userId], references: [id])
+  quoteId          String?
+  quote            Quote?       @relation(fields: [quoteId], references: [id])
+  applicationId    String?      @unique
+  application      Application? @relation(fields: [applicationId], references: [id])
+  productId        String
+  product          Product      @relation(fields: [productId], references: [id])
+  status           PolicyStatus @default(PENDING_PAYMENT)
+  coverage         Json?
+  premium          Decimal      @db.Decimal(12, 2)
+  currency         String       @default("CHF")
+  deductible       Decimal?     @db.Decimal(12, 2)
+  startDate        DateTime
+  endDate          DateTime
+  issuedAt         DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?      @db.Text
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  versions   PolicyVersion[]
+  events     PolicyEvent[]
+  claims     Claim[]
+  invoices   Invoice[]
+  changeRequests PolicyChangeRequest[]
+
+  @@index([userId, status])
+  @@index([productId])
+  @@map("policies")
+}
+
+model PolicyVersion {
+  id        String   @id @default(cuid())
+  policyId  String
+  policy    Policy   @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json     // coverage/premium/dates at this version
+  changedBy String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([policyId, version])
+  @@map("policy_versions")
+}
+
+model PolicyEvent {
+  id        String   @id @default(cuid())
+  policyId  String
+  policy    Policy   @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  actorId   String?
+  action    String
+  fromStatus PolicyStatus?
+  toStatus   PolicyStatus?
+  note      String?  @db.Text
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([policyId])
+  @@map("policy_events")
+}
+
+model PolicyChangeRequest {
+  id          String              @id @default(cuid())
+  policyId    String
+  policy      Policy              @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  requestedBy String
+  requester   User                @relation("ChangeRequester", fields: [requestedBy], references: [id])
+  type        ChangeRequestType
+  status      ChangeRequestStatus @default(REQUESTED)
+  details     Json?
+  reason      String?             @db.Text
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  appliedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([policyId, status])
+  @@map("policy_change_requests")
+}
+
+// ───────────────────────────── Claims ─────────────────────────────
+
+model Claim {
+  id               String      @id @default(cuid())
+  reference        String      @unique
+  userId           String
+  user             User        @relation(fields: [userId], references: [id])
+  policyId         String
+  policy           Policy      @relation(fields: [policyId], references: [id])
+  status           ClaimStatus @default(SUBMITTED)
+  incidentDate     DateTime
+  description      String      @db.Text
+  estimatedAmount  Decimal?    @db.Decimal(12, 2)
+  currency         String      @default("CHF")
+  approvedAmount   Decimal?    @db.Decimal(12, 2)
+  settlementAmount Decimal?    @db.Decimal(12, 2)
+  assignedToId     String?
+  infoRequest      String?     @db.Text
+  decisionReason   String?     @db.Text
+  submittedAt      DateTime    @default(now())
+  decidedAt        DateTime?
+  settledAt        DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  events    ClaimEvent[]
+
+  @@index([userId, status])
+  @@index([policyId])
+  @@index([assignedToId, status])
+  @@map("claims")
+}
+
+model ClaimEvent {
+  id        String      @id @default(cuid())
+  claimId   String
+  claim     Claim       @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  actorId   String?
+  action    String
+  fromStatus ClaimStatus?
+  toStatus   ClaimStatus?
+  note      String?     @db.Text
+  metadata  Json?
+  createdAt DateTime    @default(now())
+
+  @@index([claimId])
+  @@map("claim_events")
+}
+
+// ───────────────────────────── Billing ─────────────────────────────
+
+model Invoice {
+  id          String        @id @default(cuid())
+  number      String        @unique
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  policyId    String?
+  policy      Policy?       @relation(fields: [policyId], references: [id])
+  applicationId String?
+  status      InvoiceStatus @default(DRAFT)
+  currency    String        @default("CHF")
+  subtotal    Decimal       @db.Decimal(12, 2)
+  tax         Decimal       @default(0) @db.Decimal(12, 2)
+  total       Decimal       @db.Decimal(12, 2)
+  amountPaid  Decimal       @default(0) @db.Decimal(12, 2)
+  dueDate     DateTime?
+  issuedAt    DateTime?
+  paidAt      DateTime?
+  items       Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  payments Payment[]
+  refunds  Refund[]
+
+  @@index([userId, status])
+  @@index([policyId])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String          @id @default(cuid())
+  reference      String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  invoiceId      String
+  invoice        Invoice         @relation(fields: [invoiceId], references: [id])
+  status         PaymentStatus   @default(PENDING)
+  outcome        PaymentOutcome?
+  amount         Decimal         @db.Decimal(12, 2)
+  currency       String          @default("CHF")
+  method         String?         // card, twint (simulated)
+  simulated      Boolean         @default(true)
+  failureReason  String?
+  processedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  refunds Refund[]
+
+  @@index([userId, status])
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  reference   String       @unique
+  paymentId   String
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+  invoiceId   String
+  invoice     Invoice      @relation(fields: [invoiceId], references: [id])
+  amount      Decimal      @db.Decimal(12, 2)
+  isPartial   Boolean      @default(false)
+  status      RefundStatus @default(PENDING)
+  reason      String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("refunds")
+}
+
+// ───────────────────────────── Documents ─────────────────────────────
+
+model Document {
+  id             String            @id @default(cuid())
+  entityType     DocumentEntityType
+  entityId       String
+  userId         String?
+  user           User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fileName       String
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  storagePath    String
+  isDemo         Boolean           @default(false)
+  uploadedById   String?
+  createdAt      DateTime          @default(now())
+
+  // Polymorphic link: entityType + entityId reference Quote/Application/Policy/Claim/Invoice/Payment/User/SupportTicket/Message.
+  // Enforced in the service layer; Prisma cannot model non-unique polymorphic FKs.
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("documents")
+}
+
+// ───────────────────────────── Communication ─────────────────────────────
+
+model Conversation {
+  id          String             @id @default(cuid())
+  subject     String?
+  status      ConversationStatus @default(OPEN)
+  linkedPolicyId String?
+  linkedClaimId  String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  participants ConversationParticipant[]
+  messages      Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String          @id @default(cuid())
+  conversationId String
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           ParticipantType
+  lastReadAt     DateTime?
+  joinedAt       DateTime        @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User     @relation(fields: [senderId], references: [id])
+  body           String   @db.Text
+  isInternalNote Boolean  @default(false)
+  isRead         Boolean  @default(false)
+  readAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model SupportTicket {
+  id           String          @id @default(cuid())
+  reference    String          @unique
+  userId       String
+  requester    User            @relation("TicketRequester", fields: [userId], references: [id])
+  assignedToId String?
+  assignee     User?           @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  subject      String
+  category     TicketCategory  @default(GENERAL)
+  priority     TicketPriority  @default(MEDIUM)
+  status       TicketStatus    @default(OPEN)
+  description  String          @db.Text
+  resolvedAt   DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  replies    TicketReply[]
+  events     TicketEvent[]
+
+  @@index([userId, status])
+  @@index([assignedToId, status])
+  @@map("support_tickets")
+}
+
+model TicketReply {
+  id        String        @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id])
+  body      String        @db.Text
+  isInternal Boolean      @default(false)
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId])
+  @@map("ticket_replies")
+}
+
+model TicketEvent {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actorId   String?
+  action    String
+  fromStatus TicketStatus?
+  toStatus   TicketStatus?
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@map("ticket_events")
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String           @db.Text
+  link      String?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ───────────────────────────── Staff / Audit / CMS / Misc ─────────────────────────────
+
+model StaffAssignment {
+  id         String   @id @default(cuid())
+  staffId    String
+  staff      User     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  entityType String   // CUSTOMER, CLAIM, TICKET, APPLICATION
+  entityId   String
+  assignedBy String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([staffId])
+  @@map("staff_assignments")
+}
+
+model InternalNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType String
+  entityId  String
+  body      String   @db.Text
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@map("internal_notes")
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model CmsContent {
+  id          String       @id @default(cuid())
+  type        CmsContentType
+  slug        String?
+  title       String
+  body        Json?        // structured blocks, never arbitrary HTML
+  status      CmsStatus    @default(DRAFT)
+  seoTitle    String?
+  seoDescription String?
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([type, status])
+  @@map("cms_content")
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  isSecret  Boolean  @default(false)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model ContactRequest {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String   @db.Text
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@map("contact_requests")
+}
