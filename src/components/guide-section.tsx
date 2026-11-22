@@ -58,7 +58,7 @@ export function GuideSection() {
 
         {/* Right content */}
         <div>
-          <h2 className="font-serif text-3xl leading-snug tracking-tight text-[#007a8a] sm:text-4xl">
+          <h2 className="font-sans text-3xl leading-snug tracking-tight text-[#007a8a] sm:text-4xl">
             {t("guide.title")}
           </h2>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -81,7 +81,7 @@ export function GuideSection() {
                   aria-hidden
                 />
                 <span className="flex-1 pt-0.5">
-                  <span className="block font-serif text-lg text-[#007a8a]">
+                  <span className="block font-sans text-lg text-[#007a8a]">
                     {t(item.titleKey)}
                   </span>
                   <span className="mt-1 block max-w-md text-sm leading-relaxed text-muted-foreground">

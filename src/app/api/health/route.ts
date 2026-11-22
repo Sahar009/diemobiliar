@@ -11,7 +11,6 @@ export async function GET() {
     data: {
       status: "ok",
       service: env.NEXT_PUBLIC_APP_NAME,
-      demoMode: env.DEMO_MODE,
       timestamp: new Date().toISOString(),
     },
   });

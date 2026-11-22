@@ -25,6 +25,19 @@ export function getUserRoleNames(user: AuthUser): RoleName[] {
   return user.roles.map((ur) => ur.role.name);
 }
 
+export const STAFF_ROLES: RoleName[] = ["AGENT", "SUPPORT_OFFICER", "CLAIMS_OFFICER", "ADMIN", "SUPER_ADMIN"];
+
+export function isStaff(user: AuthUser): boolean {
+  return getUserRoleNames(user).some((r) => STAFF_ROLES.includes(r));
+}
+
+export async function requireStaff() {
+  const user = await getCurrentUser();
+  if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Authentication required");
+  if (!isStaff(user)) throw new ApiError(403, "FORBIDDEN", "Staff access required");
+  return user;
+}
+
 export async function createSession(userId: string, userAgent?: string, ipAddress?: string) {
   const session = await prisma.session.create({
     data: {
@@ -65,8 +78,14 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const session = await prisma.session.findUnique({ where: { id: payload.sid } });
   if (!session || session.revokedAt || session.expiresAt < new Date()) return null;
   const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: userInclude });
-  if (!user || user.status !== "ACTIVE") return null;
+  if (!user || !isUsableStatus(user.status)) return null;
   return user as AuthUser;
+}
+
+// PENDING_VERIFICATION users can use the portal until email verification lands;
+// only hard-disabled accounts are blocked.
+function isUsableStatus(status: User["status"]) {
+  return status === "ACTIVE" || status === "PENDING_VERIFICATION";
 }
 
 export async function rotateRefreshSession(refreshToken: string, userAgent?: string, ipAddress?: string) {
@@ -84,7 +103,7 @@ export async function rotateRefreshSession(refreshToken: string, userAgent?: str
   }
 
   const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: userInclude });
-  if (!user || user.status !== "ACTIVE") {
+  if (!user || !isUsableStatus(user.status)) {
     throw new ApiError(401, "ACCOUNT_INACTIVE", "Account is not active");
   }
 
@@ -200,6 +219,16 @@ export function serializeUser(user: AuthUser) {
     firstName: user.firstName,
     lastName: user.lastName,
     phone: user.phone,
+    avatarUrl: user.avatarUrl,
+    dateOfBirth: user.dateOfBirth,
+    addressLine1: user.addressLine1,
+    addressLine2: user.addressLine2,
+    postalCode: user.postalCode,
+    city: user.city,
+    canton: user.canton,
+    country: user.country,
+    language: user.language,
+    lastLoginAt: user.lastLoginAt,
     status: user.status,
     emailVerifiedAt: user.emailVerifiedAt,
     roles: getUserRoleNames(user),

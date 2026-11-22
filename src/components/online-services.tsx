@@ -7,7 +7,7 @@ import {
   Umbrella, Plane, Briefcase, Building2, X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogClose, DialogTitle } from "@/components/ui/dialog";
-import { categories, products } from "@/lib/demo-data";
+import { categories, products } from "@/lib/catalog-data";
 import { useI18n } from "@/lib/i18n";
 
 // ─── Line-art style icons for the big cards ────────────────────────────────
@@ -58,7 +58,7 @@ export function OnlineServices() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6" id="online-services">
-      <h2 className="font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
+      <h2 className="font-sans text-3xl tracking-tight text-foreground sm:text-4xl">
         {t("services.title")}
       </h2>
 
@@ -70,7 +70,7 @@ export function OnlineServices() {
           className="group flex flex-col overflow-hidden rounded-lg text-left shadow-sm transition-shadow hover:shadow-lg"
         >
           <span className="flex min-h-72 flex-col items-center justify-center gap-6 bg-[#007a8a] px-8 py-10 text-white sm:min-h-80">
-            <span className="font-serif text-center text-2xl leading-snug">
+            <span className="font-sans text-center text-2xl leading-snug">
               {t("services.premiumTitle")}
             </span>
             <CalculatorIcon className="h-28 w-20 text-white" />
@@ -87,7 +87,7 @@ export function OnlineServices() {
           className="group flex flex-col overflow-hidden rounded-lg shadow-sm transition-shadow hover:shadow-lg"
         >
           <span className="flex min-h-72 flex-col items-center justify-center gap-6 bg-[#00895e] px-8 py-10 text-white sm:min-h-80">
-            <span className="font-serif text-center text-2xl leading-snug">
+            <span className="font-sans text-center text-2xl leading-snug">
               {t("services.damageTitle")}
             </span>
             <BrokenGlassIcon className="h-24 w-32 text-white" />
@@ -152,7 +152,7 @@ function PremiumCalculatorModal({ open, onOpenChange }: { open: boolean; onOpenC
         </DialogClose>
 
         <div className="px-8 pt-14 pb-8 text-center sm:px-14 sm:pt-16">
-          <DialogTitle className="font-serif text-3xl leading-snug text-brand sm:text-[2.6rem] sm:leading-tight">
+          <DialogTitle className="font-sans text-3xl leading-snug text-brand sm:text-[2.6rem] sm:leading-tight">
             {t("modal.title")}
           </DialogTitle>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-700 sm:text-base">

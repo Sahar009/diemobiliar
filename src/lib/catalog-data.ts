@@ -1,4 +1,4 @@
-// Demo catalog data for the public website.
+// Catalog data for the public website.
 // Illustrative only — not real Mobiliar products or prices.
 
 export type Category = {
@@ -73,7 +73,7 @@ const homeContents: Product = {
   faqs: [
     { q: "What is the minimum sum insured?", a: "We recommend at least CHF 50,000 for a typical household; the calculator adjusts the premium to your contents value." },
     { q: "Is my bicycle covered?", a: "Bicycles are covered as contents at home. For cover on the road, see our Bicycle Protection product." },
-    { q: "How fast are claims paid?", a: "Demo claims are typically 'settled' within the simulated workflow; real insurers average 2–4 weeks." },
+    { q: "How fast are claims paid?", a: "Claims are typically settled within 2–4 weeks." },
   ],
 };
 
@@ -255,8 +255,9 @@ export const products: Product[] = [
   { slug: "travel-assistance", categorySlug: "travel", name: "Travel Assistance", summary: "Emergency medical and repatriation assistance abroad.", fromPremium: 55, benefits: ["Medical emergencies", "Repatriation"], coverages: [{ name: "Assistance", detail: "Worldwide travel support." }], exclusions: [], addOns: [], deductibles: [{ amount: 0, note: "No deductible" }], faqs: [] },
   baggageProtection,
   { slug: "international-travel", categorySlug: "travel", name: "International Travel", summary: "Annual multi-trip cover for frequent travellers.", fromPremium: 190, benefits: ["Unlimited trips", "Up to 92 days each"], coverages: [{ name: "Annual travel", detail: "Multi-trip bundle." }], exclusions: [], addOns: [], deductibles: [{ amount: 100, note: "Standard" }], faqs: [] },
+  { slug: "travel-medical", categorySlug: "travel", name: "Travel Medical", summary: "Medical expense cover abroad — treatment, hospital stays and repatriation.", fromPremium: 85, benefits: ["Medical costs abroad", "Hospital and outpatient treatment", "Repatriation included"], coverages: [{ name: "Medical expenses", detail: "Up to CHF 250,000 per trip." }], exclusions: ["Planned medical tourism"], addOns: [{ name: "USA/Canada supplement", price: 30 }], deductibles: [{ amount: 0, note: "No deductible" }], faqs: [] },
   accidentProtection,
-  { slug: "hospital-supplement", categorySlug: "health-accident", name: "Hospital Supplement Demo", summary: "Daily hospital allowance supplementing basic health insurance.", fromPremium: 130, benefits: ["Daily allowance", "Flexible ward choice"], coverages: [{ name: "Hospital", detail: "Inpatient supplement." }], exclusions: [], addOns: [], deductibles: [{ amount: 0, note: "No deductible" }], faqs: [] },
+  { slug: "hospital-supplement", categorySlug: "health-accident", name: "Hospital Supplement", summary: "Daily hospital allowance supplementing basic health insurance.", fromPremium: 130, benefits: ["Daily allowance", "Flexible ward choice"], coverages: [{ name: "Hospital", detail: "Inpatient supplement." }], exclusions: [], addOns: [], deductibles: [{ amount: 0, note: "No deductible" }], faqs: [] },
   { slug: "emergency-assistance", categorySlug: "health-accident", name: "Emergency Assistance", summary: "24/7 emergency hotline and coordination services.", fromPremium: 48, benefits: ["24/7 hotline", "Doctor finder"], coverages: [{ name: "Assistance", detail: "Coordination services." }], exclusions: [], addOns: [], deductibles: [{ amount: 0, note: "No deductible" }], faqs: [] },
   businessLiability,
   { slug: "business-property", categorySlug: "business-sme", name: "Business Property", summary: "Cover for business premises, stock and equipment.", fromPremium: 640, benefits: ["Contents and stock", "Business interruption option"], coverages: [{ name: "Property", detail: "Business assets." }], exclusions: [], addOns: [], deductibles: [{ amount: 1000, note: "Standard" }], faqs: [] },
@@ -273,9 +274,6 @@ export function getCategoryProducts(categorySlug: string) {
 }
 
 export const faqs = [
-  { q: "Is this an official Mobiliar website?", a: "No. This is a software demonstration built for evaluation purposes. It is not affiliated with or endorsed by Mobiliar, and no real insurance is sold here." },
-  { q: "Are the prices real?", a: "No. All premiums, coverages and conditions are illustrative demo data and do not represent actual products or prices." },
-  { q: "Can I buy a policy here?", a: "You can walk through the full demo workflow — quote, application, simulated payment and claims — but no real contract is created." },
   { q: "Which insurance do I need in Switzerland?", a: "Most households start with personal liability and home contents; vehicle owners need motor liability. Use the finder for a recommendation." },
 ];
 

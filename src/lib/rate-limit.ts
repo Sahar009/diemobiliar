@@ -2,7 +2,7 @@ import { getEnv } from "@/lib/env";
 import { ApiError } from "@/lib/api";
 
 // Simple in-memory fixed-window rate limiter (per instance).
-// Suitable for demo/single-instance deployments; swap for Redis in production.
+// Suitable for single-instance deployments; swap for Redis in production.
 
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();

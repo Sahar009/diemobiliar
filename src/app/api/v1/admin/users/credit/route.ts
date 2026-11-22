@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { connection } from "next/server";
+import { ok, fail, ApiError } from "@/lib/api";
+import { getUserRoleNames, requireStaff } from "@/services/auth.service";
+import { notifyUser } from "@/services/notification.service";
+import { prisma } from "@/lib/prisma";
+
+const schema = z.object({
+  userId: z.string().min(1),
+  amount: z.number().positive("Amount must be greater than zero").max(1_000_000),
+});
+
+const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+// POST /api/v1/admin/users/credit — ADMIN/SUPER_ADMIN credits a user's wallet.
+export async function POST(request: Request) {
+  await connection();
+  try {
+    const staff = await requireStaff();
+    if (!getUserRoleNames(staff).some((r) => r === "ADMIN" || r === "SUPER_ADMIN")) {
+      throw new ApiError(403, "FORBIDDEN", "Only admins can credit user balances");
+    }
+    const { userId, amount } = schema.parse(await request.json());
+    const cents = Math.round(amount * 100);
+
+    const target = await prisma.user.findUnique({ where: { id: userId } });
+    if (!target) throw new ApiError(404, "NOT_FOUND", "User not found");
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { balanceCents: { increment: cents } },
+    });
+
+    await notifyUser(
+      userId, "PAYMENT", "Account credited",
+      `${fmt(cents)} was credited to your account. New balance: ${fmt(updated.balanceCents)}.`,
+      "/dashboard"
+    );
+
+    return ok({ userId, balanceCents: updated.balanceCents }, "Balance credited");
+  } catch (error) {
+    return fail(error);
+  }
+}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { products } from "@/lib/demo-data";
+import { products } from "@/lib/catalog-data";
 
 type Slide = {
   image: string;
@@ -77,7 +77,7 @@ export function DiscoverOffers() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6" aria-label={t("offers.title")}>
       <div className="flex items-end justify-between">
-        <h2 className="font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
+        <h2 className="font-sans text-3xl tracking-tight text-foreground sm:text-4xl">
           {t("offers.title")}
         </h2>
         <div className="flex gap-3">
@@ -126,7 +126,7 @@ export function DiscoverOffers() {
                 />
               </div>
               <div className="flex items-center justify-between bg-white px-5 py-4">
-                <span className="font-serif text-lg text-foreground">{t(s.labelKey)}</span>
+                <span className="font-sans text-lg text-foreground">{t(s.labelKey)}</span>
                 <ArrowRight className="h-5 w-5 text-foreground transition-transform group-hover:translate-x-1" />
               </div>
             </Link>

@@ -1,4 +1,4 @@
-// Die Mobiliar Demo — Prisma schema
+// Die Mobiliar — Prisma schema
 // Phase 1: Foundation. Covers all entities required by PRD §11.
 
 generator client {
@@ -245,6 +245,7 @@ model User {
   firstName         String
   lastName          String
   phone             String?
+  avatarUrl         String?
   dateOfBirth       DateTime?
   addressLine1      String?
   addressLine2      String?
@@ -253,6 +254,7 @@ model User {
   canton            String?
   country           String     @default("CH")
   language          String     @default("de")
+  balanceCents      Int        @default(0)
   status            UserStatus @default(PENDING_VERIFICATION)
   emailVerifiedAt   DateTime?
   lastLoginAt       DateTime?
@@ -501,8 +503,8 @@ model Application {
   user             User              @relation(fields: [userId], references: [id])
   quoteId          String?
   quote            Quote?            @relation(fields: [quoteId], references: [id])
-  productId        String
-  product          Product           @relation(fields: [productId], references: [id])
+  productId        String?
+  product          Product?          @relation(fields: [productId], references: [id])
   status           ApplicationStatus @default(DRAFT)
   data             Json?             // applicant answers
   reviewerId       String?
@@ -762,6 +764,8 @@ model Document {
   mimeType       String
   sizeBytes      Int
   storagePath    String
+  kind           String?
+  status         String            @default("IN_REVIEW")
   isDemo         Boolean           @default(false)
   uploadedById   String?
   createdAt      DateTime          @default(now())

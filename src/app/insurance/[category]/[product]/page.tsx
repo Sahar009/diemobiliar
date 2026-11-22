@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, BadgeCheck, XCircle, Phone } from "lucide-react";
+import { ChevronRight, BadgeCheck, XCircle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { DemoBanner } from "@/components/homepage-sections";
 import { QuoteCalculator } from "@/components/quote-calculator";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { categories, getProduct, getCategoryProducts, products } from "@/lib/demo-data";
+import { categories, getProduct, getCategoryProducts, products } from "@/lib/catalog-data";
 
 export function generateStaticParams() {
   return products.map((p) => ({ category: p.categorySlug, product: p.slug }));
@@ -19,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/insurance/[catego
   const { category, product } = await params;
   const p = getProduct(category, product);
   if (!p) return { title: "Product not found" };
-  return { title: `${p.name} — Die Mobiliar Demo`, description: p.summary };
+  return { title: `${p.name}`, description: p.summary };
 }
 
 export default async function ProductPage({ params }: PageProps<"/insurance/[category]/[product]">) {
@@ -32,7 +31,6 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
 
   return (
     <>
-      <DemoBanner />
       <SiteHeader />
       <main className="flex-1">
         {/* Breadcrumb */}
@@ -53,7 +51,7 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
             <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">{product.name}</h1>
             <p className="mt-4 max-w-2xl text-lg text-neutral-300">{product.summary}</p>
             <p className="mt-6 text-sm text-neutral-400">
-              From <span className="font-semibold text-white">CHF {product.fromPremium}/year</span> — illustrative demo price
+              From <span className="font-semibold text-white">CHF {product.fromPremium}/year</span> — illustrative price
             </p>
           </div>
         </section>
@@ -157,16 +155,13 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
             <QuoteCalculator product={product} />
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Talk to an advisor</CardTitle>
+                <CardTitle className="text-base">Apply online</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">Questions about this product? Our demo advisors reply in realtime.</p>
-                <Link href="/contact" className={buttonVariants({ variant: "outline", className: "w-full" })}>
-                  Contact us
+                <p className="text-sm text-muted-foreground">Save a quote, then complete the guided application — personal details, coverage and documents.</p>
+                <Link href="/dashboard/quotes" className={buttonVariants({ variant: "outline", className: "w-full" })}>
+                  Start application
                 </Link>
-                <a href="tel:+41000000000" className={buttonVariants({ variant: "ghost", className: "w-full" })}>
-                  <Phone className="mr-1 h-4 w-4" /> +41 00 000 00 00
-                </a>
               </CardContent>
             </Card>
           </aside>

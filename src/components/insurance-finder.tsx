@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardCheck } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { categories, products } from "@/lib/demo-data";
+import { categories, products } from "@/lib/catalog-data";
 
 const persons = [
   { id: "private", label: "Private person", hint: "For myself / my household" },
@@ -154,7 +154,7 @@ export function InsuranceFinder() {
               <h2 className="text-xl font-semibold">Recommended for you</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Based on: {persons.find((p) => p.id === person)?.label} · {categories.find((c) => c.slug === category)?.name} · Canton {canton} ·{" "}
-                {situations.find((s) => s.id === situation)?.label}. Demo recommendations only.
+                {situations.find((s) => s.id === situation)?.label}.
               </p>
               <ul className="mt-6 space-y-3">
                 {recommendations.map((p) => (
@@ -192,8 +192,8 @@ export function InsuranceFinder() {
                 Continue <ArrowRight className="ml-1 h-4 w-4" />
               </Button>
             ) : (
-              <Link href="/contact" className={buttonVariants({ className: "bg-brand text-brand-foreground hover:bg-brand/90" })}>
-                <Check className="mr-1 h-4 w-4" /> Talk to an advisor
+              <Link href="/dashboard/quotes" className={buttonVariants({ className: "bg-brand text-brand-foreground hover:bg-brand/90" })}>
+                <ClipboardCheck className="mr-1 h-4 w-4" /> Apply online
               </Link>
             )}
           </div>

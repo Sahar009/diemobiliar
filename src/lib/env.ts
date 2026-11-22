@@ -7,10 +7,9 @@ const boolFromString = z
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    NEXT_PUBLIC_APP_NAME: z.string().default("Die Mobiliar Demo"),
+    NEXT_PUBLIC_APP_NAME: z.string().default("Die Mobiliar"),
     NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
     APP_URL: z.string().url().default("http://localhost:3000"),
-    DEMO_MODE: boolFromString.default(true),
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     JWT_ACCESS_SECRET: z.string().min(16, "JWT_ACCESS_SECRET must be at least 16 chars"),
     JWT_REFRESH_SECRET: z.string().min(16, "JWT_REFRESH_SECRET must be at least 16 chars"),
@@ -18,16 +17,15 @@ const envSchema = z
     JWT_REFRESH_TTL: z.string().default("7d"),
     COOKIE_DOMAIN: z.string().optional(),
     COOKIE_SECURE: boolFromString.default(false),
-    DEMO_DEFAULT_PASSWORD: z.string().min(8).optional(),
-    DEMO_SEED_ENABLED: boolFromString.default(true),
     EMAIL_PROVIDER: z.enum(["mailpit", "smtp", "resend", "none"]).default("mailpit"),
-    EMAIL_FROM: z.string().default("Die Mobiliar Demo <demo@example.local>"),
+    EMAIL_FROM: z.string().default("Die Mobiliar <no-reply@example.local>"),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().positive().optional(),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     SMTP_SECURE: boolFromString.default(false),
     RESEND_API_KEY: z.string().optional(),
+    CLOUDINARY_URL: z.string().optional(),
     STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
     LOCAL_STORAGE_PATH: z.string().default("./storage/uploads"),
     S3_ENDPOINT: z.string().optional(),
@@ -40,7 +38,6 @@ const envSchema = z
     AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(5),
     API_RATE_LIMIT: z.coerce.number().int().positive().default(100),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("debug"),
-    PAYMENT_SIMULATOR_ENABLED: boolFromString.default(true),
     DOCUMENT_STORAGE_PATH: z.string().default("./storage/documents"),
   })
   .superRefine((env, ctx) => {
@@ -50,20 +47,6 @@ const envSchema = z
           code: z.ZodIssueCode.custom,
           path: ["COOKIE_SECURE"],
           message: "COOKIE_SECURE must be true in production",
-        });
-      }
-      if (env.DEMO_MODE) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["DEMO_MODE"],
-          message: "DEMO_MODE must be false in production",
-        });
-      }
-      if (env.PAYMENT_SIMULATOR_ENABLED) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["PAYMENT_SIMULATOR_ENABLED"],
-          message: "Payment simulator must be disabled in production",
         });
       }
       if (env.JWT_ACCESS_SECRET.includes("change-me") || env.JWT_REFRESH_SECRET.includes("change-me")) {

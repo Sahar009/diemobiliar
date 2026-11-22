@@ -4,10 +4,9 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { DemoBanner } from "@/components/homepage-sections";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { categories, getCategoryProducts, products } from "@/lib/demo-data";
+import { categories, getCategoryProducts, products } from "@/lib/catalog-data";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ category: c.slug }));
@@ -16,7 +15,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/insurance/[category]">): Promise<Metadata> {
   const { category } = await params;
   const c = categories.find((x) => x.slug === category);
-  return { title: c ? `${c.name} — Die Mobiliar Demo` : "Insurance" };
+  return { title: c ? `${c.name}` : "Insurance" };
 }
 
 export default async function CategoryPage({ params }: PageProps<"/insurance/[category]">) {
@@ -27,7 +26,6 @@ export default async function CategoryPage({ params }: PageProps<"/insurance/[ca
 
   return (
     <>
-      <DemoBanner />
       <SiteHeader />
       <main className="flex-1">
         <div className="border-b bg-muted/30">
@@ -58,7 +56,7 @@ export default async function CategoryPage({ params }: PageProps<"/insurance/[ca
                       CHF {p.fromPremium}
                       <span className="text-sm font-normal text-muted-foreground">/year from</span>
                     </p>
-                    <p className="mt-2 text-xs text-muted-foreground">{p.coverages.length} coverage areas · demo price</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{p.coverages.length} coverage areas</p>
                   </CardContent>
                 </Card>
               </Link>

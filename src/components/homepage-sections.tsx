@@ -9,21 +9,12 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { categories, products, faqs, articles } from "@/lib/demo-data";
+import { categories, products, faqs, articles } from "@/lib/catalog-data";
 import { useI18n } from "@/lib/i18n";
 
 const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   Home, Shield: Umbrella, Car, Plane, HeartPulse, Briefcase,
 };
-
-export function DemoBanner() {
-  const { t } = useI18n();
-  return (
-    <div className="bg-brand px-4 py-2 text-center text-xs font-medium text-brand-foreground sm:text-sm">
-      {t("banner.demo")}
-    </div>
-  );
-}
 
 export function Hero() {
   const { t } = useI18n();
@@ -51,7 +42,7 @@ export function Hero() {
             >
               <p className="text-sm font-medium text-white/90">{t("hero.eyebrow")}</p>
               <div className="mt-3 flex items-end justify-between gap-4">
-                <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
+                <h1 className="font-sans text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
                   {t("hero.title")}
                 </h1>
                 <span className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand transition-transform group-hover:translate-x-1">
@@ -107,7 +98,7 @@ export function FeaturedProducts() {
     <section className="bg-muted/40 py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <h2 className="text-3xl font-bold tracking-tight">Popular products</h2>
-        <p className="mt-2 text-muted-foreground">Most chosen in this demo — prices are illustrative.</p>
+        <p className="mt-2 text-muted-foreground">Most chosen by our customers.</p>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {featured.map((p) => (
             <Card key={p.slug} className="flex flex-col">
@@ -146,9 +137,9 @@ export function FeaturedProducts() {
 }
 
 const reasons = [
-  { icon: BadgeCheck, title: "Transparent demo pricing", text: "Every premium is calculated server-side from visible rules — no black boxes." },
+  { icon: BadgeCheck, title: "Transparent pricing", text: "Every premium is calculated server-side from visible rules — no black boxes." },
   { icon: Clock, title: "Fast digital workflow", text: "Quote, apply, pay and claim — the full journey in minutes." },
-  { icon: Headset, title: "Human support built in", text: "Realtime messaging, tickets and staff assignment demonstrate real operations." },
+  { icon: Headset, title: "Human support built in", text: "Realtime messaging, tickets and staff assignment built for real operations." },
   { icon: FileCheck, title: "Complete document trail", text: "Policies, invoices, receipts and certificates with audit history." },
 ];
 

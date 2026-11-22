@@ -31,11 +31,11 @@ export function ContactForm() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (values: FormValues) => {
-    // Demo: no backend yet — simulate submission.
+    // No backend endpoint yet — simulate submission.
     await new Promise((r) => setTimeout(r, 600));
     setSent(true);
     reset();
-    toast.success("Message sent", { description: "Our demo team will get back to you shortly." });
+    toast.success("Message sent", { description: "Our team will get back to you shortly." });
   };
 
   if (sent) {

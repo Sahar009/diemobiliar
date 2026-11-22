@@ -9,7 +9,7 @@ import { useI18n, LOCALES } from "@/lib/i18n";
 function MobiliarLogo({ compact }: { compact: boolean }) {
   const { t } = useI18n();
   return (
-    <Link href="/" className="flex shrink-0 items-start" aria-label="Die Mobiliar Demo — home">
+    <Link href="/" className="flex shrink-0 items-start" aria-label="Die Mobiliar — home">
       <span
         className={`flex items-end overflow-hidden bg-brand px-4 text-white transition-all duration-300 ease-in-out ${
           compact ? "h-10 pb-1 sm:px-3" : "h-14 pb-2.5 sm:h-16 sm:px-5"
@@ -24,9 +24,6 @@ function MobiliarLogo({ compact }: { compact: boolean }) {
             die <span className="not-italic">Mobiliar</span>
           </span>
         )}
-      </span>
-      <span className="mt-2.5 ml-2 hidden rounded-full border border-neutral-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none text-neutral-500 sm:inline-block">
-        Demo
       </span>
     </Link>
   );

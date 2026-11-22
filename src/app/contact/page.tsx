@@ -1,27 +1,25 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { DemoBanner } from "@/components/homepage-sections";
 import { ContactForm } from "@/components/contact-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { MapPin, Phone, Mail, Clock } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Contact — Die Mobiliar Demo",
-  description: "Get in touch with the demo support team.",
+  title: "Contact",
+  description: "Get in touch with our support team.",
 };
 
 export default function ContactPage() {
   return (
     <>
-      <DemoBanner />
       <SiteHeader />
       <main className="flex-1">
         <section className="bg-muted/30 py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Contact us</h1>
             <p className="mt-3 max-w-2xl text-muted-foreground">
-              Questions about products, the demo or anything else — we are happy to help.
+              Questions about products or anything else — we are happy to help.
             </p>
           </div>
         </section>
@@ -33,7 +31,7 @@ export default function ContactPage() {
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
-                    <p className="font-medium">Demo headquarters</p>
+                    <p className="font-medium">Headquarters</p>
                     <p className="text-sm text-muted-foreground">Musterstrasse 1, 8000 Zürich, Switzerland</p>
                   </div>
                 </div>
@@ -41,14 +39,14 @@ export default function ContactPage() {
                   <Phone className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
                     <p className="font-medium">Phone</p>
-                    <p className="text-sm text-muted-foreground">+41 00 000 00 00 (demo)</p>
+                    <p className="text-sm text-muted-foreground">+41 00 000 00 00</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Mail className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
                     <p className="font-medium">Email</p>
-                    <p className="text-sm text-muted-foreground">support@demo.example.local</p>
+                    <p className="text-sm text-muted-foreground">support@example.local</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
