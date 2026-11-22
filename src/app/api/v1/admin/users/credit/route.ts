@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ok, fail, ApiError } from "@/lib/api";
 import { getUserRoleNames, requireStaff } from "@/services/auth.service";
 import { notifyUser } from "@/services/notification.service";
+import { sendCreditEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       `${fmt(cents)} was credited to your account. New balance: ${fmt(updated.balanceCents)}.`,
       "/dashboard"
     );
+    await sendCreditEmail(target.email, target.firstName, cents, updated.balanceCents);
 
     return ok({ userId, balanceCents: updated.balanceCents }, "Balance credited");
   } catch (error) {

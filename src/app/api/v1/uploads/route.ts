@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { ok, fail, ApiError } from "@/lib/api";
 import { getCurrentUser } from "@/services/auth.service";
 import { notifyUser } from "@/services/notification.service";
+import { sendDocumentReceivedEmail, sendDocumentStatusEmail } from "@/lib/mail";
 import { DOC_KIND_LABELS, DOC_STATUS_META } from "@/lib/application-types";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
@@ -71,6 +72,10 @@ export async function POST(request: Request) {
         user.id, "APPLICATION", "Document uploaded",
         `${DOC_KIND_LABELS[kind] ?? "A document"} (${file.name}) was uploaded and is awaiting review.`,
         "/dashboard/documents"
+      );
+      await sendDocumentReceivedEmail(
+        user.email, user.firstName,
+        DOC_KIND_LABELS[kind] ?? "A document", file.name
       );
     }
 
@@ -157,6 +162,11 @@ export async function PATCH(request: Request) {
         body.status === "VERIFIED" ? "Document verified" : body.status === "NOT_VERIFIED" ? "Document rejected" : "Document under review",
         `${DOC_KIND_LABELS[doc.kind ?? ""] ?? doc.fileName} is now ${label.toLowerCase()}.`,
         "/dashboard/documents"
+      );
+      await sendDocumentStatusEmail(
+        user.email, user.firstName,
+        DOC_KIND_LABELS[doc.kind ?? ""] ?? doc.fileName,
+        body.status as "IN_REVIEW" | "VERIFIED" | "NOT_VERIFIED"
       );
     }
     return ok({ id: updated.id, status: updated.status }, "Document status updated");

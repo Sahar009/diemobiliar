@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ok, fail, ApiError } from "@/lib/api";
 import { requireStaff } from "@/services/auth.service";
 import { notifyUser } from "@/services/notification.service";
+import { sendDocumentStatusEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 import { DOC_KIND_LABELS } from "@/lib/application-types";
 
@@ -24,7 +25,10 @@ export async function POST(request: Request) {
     await requireStaff();
     const { id, status } = schema.parse(await request.json());
 
-    const doc = await prisma.document.findUnique({ where: { id } });
+    const doc = await prisma.document.findUnique({
+      where: { id },
+      include: { user: { select: { email: true, firstName: true } } },
+    });
     if (!doc) throw new ApiError(404, "NOT_FOUND", "Document not found");
 
     const updated = await prisma.document.update({ where: { id }, data: { status } });
@@ -36,6 +40,13 @@ export async function POST(request: Request) {
         `${DOC_KIND_LABELS[doc.kind ?? ""] ?? doc.fileName} is now ${label}.`,
         "/dashboard/documents"
       );
+      if (doc.user) {
+        await sendDocumentStatusEmail(
+          doc.user.email, doc.user.firstName,
+          DOC_KIND_LABELS[doc.kind ?? ""] ?? doc.fileName,
+          status
+        );
+      }
     }
     return ok({ id: updated.id, status: updated.status }, "Document status updated");
   } catch (error) {
