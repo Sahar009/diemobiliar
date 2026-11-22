@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, User, ChevronDown, Menu } from "lucide-react";
+import { Search, User, ChevronDown, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n, LOCALES } from "@/lib/i18n";
 
@@ -55,6 +55,7 @@ function LanguageSwitcher() {
 export function SiteHeader() {
   const { t } = useI18n();
   const [compact, setCompact] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 320);
@@ -63,6 +64,36 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const audienceLinks = (
+    <>
+      <Link href="/" onClick={() => setMenuOpen(false)} className="font-bold text-foreground hover:text-brand">
+        {t("nav.privatpersonen")}
+      </Link>
+      <Link href="/insurance/business-enterprise" onClick={() => setMenuOpen(false)} className="text-muted-foreground hover:text-brand">
+        {t("nav.unternehmen")}
+      </Link>
+      <Link href="/contact" onClick={() => setMenuOpen(false)} className="text-muted-foreground hover:text-brand">
+        {t("nav.ueberUns")}
+      </Link>
+    </>
+  );
+
+  const utilityLinks = (
+    <>
+      <Link href="/contact" onClick={() => setMenuOpen(false)} className="font-medium text-brand hover:underline">
+        {t("nav.servicesKontakt")}
+      </Link>
+      <Link
+        href="/#categories"
+        onClick={() => setMenuOpen(false)}
+        className="flex items-center gap-1 font-medium text-brand hover:underline"
+      >
+        {t("nav.angebot")}
+        <ChevronDown className="h-4 w-4" />
+      </Link>
+    </>
+  );
+
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -70,17 +101,9 @@ export function SiteHeader() {
         <div className="flex items-start justify-between gap-4">
           <MobiliarLogo compact={compact} />
 
-          <div className="flex flex-col items-end gap-2 py-3">
-            <nav className="flex items-center gap-5 text-sm" aria-label="Audience">
-              <Link href="/" className="font-bold text-foreground hover:text-brand">
-                {t("nav.privatpersonen")}
-              </Link>
-              <Link href="/insurance/business-enterprise" className="text-muted-foreground hover:text-brand">
-                {t("nav.unternehmen")}
-              </Link>
-              <Link href="/contact" className="text-muted-foreground hover:text-brand">
-                {t("nav.ueberUns")}
-              </Link>
+          <div className="flex items-center gap-3 py-3 lg:items-end lg:flex-col lg:gap-2">
+            <nav className="hidden items-center gap-5 text-sm lg:flex" aria-label="Audience">
+              {audienceLinks}
               <span className="h-4 w-px bg-neutral-300" aria-hidden />
               <Link href="/dashboard" aria-label={t("nav.login")} className="text-foreground hover:text-brand">
                 <User className="h-5 w-5" />
@@ -88,7 +111,7 @@ export function SiteHeader() {
               <LanguageSwitcher />
             </nav>
 
-            <nav className="flex items-center gap-6" aria-label="Utility">
+            <nav className="hidden items-center gap-6 lg:flex" aria-label="Utility">
               <Link
                 href="/insurance-finder"
                 aria-label={t("nav.search")}
@@ -96,23 +119,42 @@ export function SiteHeader() {
               >
                 <Search className="h-5 w-5" />
               </Link>
-              <Link href="/contact" className="font-medium text-brand hover:underline">
-                {t("nav.servicesKontakt")}
-              </Link>
-              <Link
-                href="/#categories"
-                className="flex items-center gap-1 font-medium text-brand hover:underline"
-              >
-                {t("nav.angebot")}
-                <ChevronDown className="h-4 w-4" />
-              </Link>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu">
-                <Menu className="h-5 w-5" />
-              </Button>
+              {utilityLinks}
             </nav>
+
+            <div className="flex items-center gap-1 lg:hidden">
+              <Link href="/insurance-finder" aria-label={t("nav.search")} className="p-2 text-brand hover:text-brand/80">
+                <Search className="h-5 w-5" />
+              </Link>
+              <Link href="/dashboard" aria-label={t("nav.login")} className="p-2 text-foreground hover:text-brand">
+                <User className="h-5 w-5" />
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={menuOpen ? "Close menu" : "Menu"}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Mobile drawer */}
+      {menuOpen && (
+        <div className="border-t border-neutral-200 bg-white lg:hidden">
+          <nav className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 text-base sm:px-6" aria-label="Mobile">
+            {audienceLinks}
+            <hr className="border-neutral-200" />
+            {utilityLinks}
+            <hr className="border-neutral-200" />
+            <LanguageSwitcher />
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

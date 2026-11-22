@@ -126,6 +126,11 @@ const dictionaries = {
     "auth.ruleSpecial": "Sonderzeichen (!@$R&...)",
     "auth.ruleLength": "8 Zeichen",
     "auth.support": "Support und FAQ",
+    "notfound.title": "Seite nicht gefunden",
+    "notfound.joke": "Diese Seite ist nicht versichert.",
+    "notfound.desc": "Und leider existiert sie auch nicht. Keine Panik – wir bringen Sie zurück auf sicheren Boden.",
+    "notfound.home": "Zur Startseite",
+    "notfound.finder": "Versicherungsfinder",
   },
   fr: {
     "nav.privatpersonen": "Privés",
@@ -241,6 +246,11 @@ const dictionaries = {
     "auth.ruleSpecial": "Caractères spéciaux (!@$R&...)",
     "auth.ruleLength": "8 caractères",
     "auth.support": "Support et FAQ",
+    "notfound.title": "Page introuvable",
+    "notfound.joke": "Cette page n'est pas assurée.",
+    "notfound.desc": "Et malheureusement, elle n'existe pas non plus. Pas de panique – nous vous ramenons en lieu sûr.",
+    "notfound.home": "Retour à l'accueil",
+    "notfound.finder": "Recherche d'assurance",
   },
   it: {
     "nav.privatpersonen": "Privati",
@@ -356,6 +366,11 @@ const dictionaries = {
     "auth.ruleSpecial": "Caratteri speciali (!@$R&...)",
     "auth.ruleLength": "8 caratteri",
     "auth.support": "Supporto e FAQ",
+    "notfound.title": "Pagina non trovata",
+    "notfound.joke": "Questa pagina non è assicurata.",
+    "notfound.desc": "E purtroppo non esiste nemmeno. Niente panico – vi riportiamo al sicuro.",
+    "notfound.home": "Torna alla home",
+    "notfound.finder": "Cerca assicurazione",
   },
   en: {
     "nav.privatpersonen": "Private individuals",
@@ -471,6 +486,11 @@ const dictionaries = {
     "auth.ruleSpecial": "Special characters (!@$R&...)",
     "auth.ruleLength": "8 characters",
     "auth.support": "Support and FAQ",
+    "notfound.title": "Page not found",
+    "notfound.joke": "This page isn't insured.",
+    "notfound.desc": "And unfortunately, it doesn't exist either. No panic – we'll guide you back to safe ground.",
+    "notfound.home": "Back to homepage",
+    "notfound.finder": "Insurance finder",
   },
 } as const;
 
