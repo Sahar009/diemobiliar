@@ -24,8 +24,10 @@ type QuoteInfo = {
   monthlyPremium: string;
 };
 
-type UploadedDoc = { id: string; fileName: string; kind: string; url: string; status: DocStatus };
+export type UploadedDoc = { id: string; fileName: string; kind: string; url: string; status: DocStatus };
 type DocStatus = "IN_REVIEW" | "VERIFIED" | "NOT_VERIFIED";
+
+export type ApplyResume = { id: string; step?: number; form: Record<string, string>; docs: UploadedDoc[] };
 
 type FieldDef = {
   key: string;
@@ -155,16 +157,70 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
         ],
       },
       {
-        title: "Beneficiary & claimant",
+        title: "Beneficiary details",
         description: "Who receives the benefit and who is filing this claim.",
         fields: [
-          { key: "beneficiaryFullName", label: "Beneficiary's full name", required: true },
+          { key: "beneficiaryFullName", label: "Beneficiary's full legal name", required: true, full: true },
+          { key: "beneficiaryDob", label: "Date of birth", required: true, type: "date" },
+          { key: "beneficiaryNationality", label: "Nationality", required: true, placeholder: "Swiss" },
+          {
+            key: "beneficiaryMaritalStatus", label: "Marital status", type: "select",
+            options: [
+              { value: "single", label: "Single" },
+              { value: "married", label: "Married" },
+              { value: "partnership", label: "Registered partnership" },
+              { value: "divorced", label: "Divorced" },
+              { value: "widowed", label: "Widowed" },
+            ],
+          },
+          { key: "beneficiaryOccupation", label: "Occupation" },
           { key: "relationshipToInsured", label: "Relationship to insured", required: true, type: "select", options: relationshipOptions },
           { key: "claimantType", label: "Claimant type", required: true, type: "select", options: claimantTypeOptions },
-          { key: "ssnOrTin", label: "SSN / TIN (if required)", hint: "Only if your insurer requests tax identification." },
-          { key: "claimantStreet", label: "Claimant street & no.", required: true, full: true },
+          { key: "representativeName", label: "Representative's full name", required: true, full: true, showIf: { key: "claimantType", equals: "representative" } },
+        ],
+      },
+      {
+        title: "Identity & tax declaration",
+        description: "Identity document details and the tax declarations required for payout.",
+        fields: [
+          {
+            key: "beneficiaryIdType", label: "ID document type", required: true, type: "select",
+            options: [
+              { value: "id_card", label: "ID card" },
+              { value: "passport", label: "Passport" },
+              { value: "residence_permit", label: "Residence permit" },
+            ],
+          },
+          { key: "beneficiaryIdNumber", label: "ID / passport number", required: true },
+          { key: "beneficiaryIdExpiry", label: "Expiry date", required: true, type: "date" },
+          { key: "ssnOrTin", label: "SSN / TIN", hint: "Only if your insurer requests tax identification." },
+          { key: "taxResidenceCountry", label: "Country of tax residence", required: true, placeholder: "Switzerland" },
+          {
+            key: "usPerson", label: "US person? (FATCA)", required: true, type: "select",
+            options: [
+              { value: "no", label: "No" },
+              { value: "yes", label: "Yes" },
+            ],
+            hint: "US citizen, green-card holder or US tax resident.",
+          },
+          {
+            key: "pepStatus", label: "Politically exposed person?", required: true, type: "select",
+            options: [
+              { value: "no", label: "No" },
+              { value: "yes", label: "Yes" },
+            ],
+            hint: "You or a close relative holding a prominent public office.",
+          },
+        ],
+      },
+      {
+        title: "Contact details",
+        description: "Where the claimant can be reached — must match your proof of address.",
+        fields: [
+          { key: "claimantStreet", label: "Street & no.", required: true, full: true },
           { key: "claimantZip", label: "ZIP", required: true },
           { key: "claimantCity", label: "City", required: true },
+          { key: "claimantCountry", label: "Country of residence", required: true, placeholder: "Switzerland" },
           { key: "claimantPhone", label: "Phone", required: true, type: "tel" },
           { key: "claimantEmail", label: "Email", required: true, type: "email" },
         ],
@@ -290,16 +346,16 @@ const STATUS_OPTS: { value: DocStatus; label: string; icon: typeof FileClock; ba
 
 const DOC_RING_C = 2 * Math.PI * 26;
 
-export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: AppType }) {
+export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; appType: AppType; resume?: ApplyResume }) {
   const router = useRouter();
   const config = TYPE_CONFIGS[appType];
   const TypeIcon = TYPE_ICONS[appType];
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(resume?.step ?? 0);
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<QuoteInfo | null>(null);
-  const [applicationId, setApplicationId] = useState<string | null>(null);
-  const [docs, setDocs] = useState<UploadedDoc[]>([]);
+  const [applicationId, setApplicationId] = useState<string | null>(resume?.id ?? null);
+  const [docs, setDocs] = useState<UploadedDoc[]>(resume?.docs ?? []);
   const [uploadingKind, setUploadingKind] = useState<string | null>(null);
   const [certified, setCertified] = useState(false);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -317,7 +373,12 @@ export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: A
     probateOpened: "no",
     assetType: "life_insurance",
     paymentPreference: "bank_transfer",
+    beneficiaryIdType: "id_card",
+    usPerson: "no",
+    pepStatus: "no",
     signatureDate: new Date().toISOString().slice(0, 10),
+    // Resumed drafts restore every previously saved field value.
+    ...(resume?.form ?? {}),
   });
 
   const steps = useMemo(() => {
@@ -369,9 +430,15 @@ export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: A
           applicantEmail: f.applicantEmail || u.email || "",
           applicantPhone: f.applicantPhone || u.phone || "",
           beneficiaryFullName: f.beneficiaryFullName || fullName,
+          beneficiaryDob: f.beneficiaryDob || dob,
+          beneficiaryNationality: f.beneficiaryNationality || u.nationality || "",
+          beneficiaryMaritalStatus: f.beneficiaryMaritalStatus || u.maritalStatus || "",
+          beneficiaryOccupation: f.beneficiaryOccupation || u.occupation || "",
+          taxResidenceCountry: f.taxResidenceCountry || u.country || "Switzerland",
           claimantStreet: f.claimantStreet || u.addressLine1 || "",
           claimantZip: f.claimantZip || u.postalCode || "",
           claimantCity: f.claimantCity || u.city || "",
+          claimantCountry: f.claimantCountry || u.country || "Switzerland",
           claimantEmail: f.claimantEmail || u.email || "",
           claimantPhone: f.claimantPhone || u.phone || "",
           signatureName: f.signatureName || fullName,
@@ -444,18 +511,19 @@ export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: A
       if (step === 0) {
         const appId = await ensureApplication();
         if (!appId) return;
+        await patchApplication({ lastStep: 1 });
       } else if (step < docsStepIndex) {
         if (!stepValid(step)) {
           toast.error("Please complete all required fields");
           return;
         }
-        if (!(await patchApplication({ form }))) return;
+        if (!(await patchApplication({ form, lastStep: step + 1 }))) return;
       } else if (step === docsStepIndex) {
         if (config.docsRequired && missingRequiredDocs.length > 0) {
           toast.error(`Required: ${missingRequiredDocs.map((d) => d.label).join(", ")}`);
           return;
         }
-        if (!(await patchApplication({ documentsComplete: true }))) return;
+        if (!(await patchApplication({ documentsComplete: true, lastStep: step + 1 }))) return;
       }
       setStep((s) => s + 1);
     } finally {
@@ -499,20 +567,6 @@ export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: A
       return;
     }
     setDocs((d) => d.filter((x) => x.id !== id));
-  }
-
-  async function setDocStatus(id: string, status: DocStatus) {
-    setDocs((d) => d.map((x) => (x.id === id ? { ...x, status } : x)));
-    const res = await fetch("/api/v1/uploads", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    const json = await res.json();
-    if (!res.ok || !json.success) {
-      toast.error(json.message ?? "Could not update document status");
-      return;
-    }
   }
 
   async function submit() {
@@ -768,24 +822,6 @@ export function ApplyWizard({ quoteId, appType }: { quoteId?: string; appType: A
                                         <X className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
-                                  </div>
-                                  <div className="mt-2 flex flex-wrap gap-1.5">
-                                    {STATUS_OPTS.map((opt) => (
-                                      <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => setDocStatus(d.id, opt.value)}
-                                        className={cn(
-                                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all duration-200 hover:-translate-y-px",
-                                          d.status === opt.value
-                                            ? cn("shadow-sm", opt.pill)
-                                            : "border-neutral-200 text-muted-foreground hover:border-neutral-300 hover:text-foreground"
-                                        )}
-                                      >
-                                        <opt.icon className="h-3 w-3" />
-                                        {opt.label}
-                                      </button>
-                                    ))}
                                   </div>
                                 </div>
                               );

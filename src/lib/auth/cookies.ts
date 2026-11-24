@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "crypto";
 import { cookies } from "next/headers";
 import { getEnv } from "@/lib/env";
+import { tokenTtlSeconds } from "@/lib/auth/jwt";
 
 export const ACCESS_COOKIE = "dm_access";
 export const REFRESH_COOKIE = "dm_refresh";
@@ -27,8 +28,8 @@ function cookieBase() {
 export async function setAuthCookies(accessToken: string, refreshToken: string) {
   const env = getEnv();
   const store = await cookies();
-  store.set(ACCESS_COOKIE, accessToken, { ...cookieBase(), maxAge: 15 * 60 });
-  store.set(REFRESH_COOKIE, refreshToken, { ...cookieBase(), maxAge: 7 * 24 * 3600 });
+  store.set(ACCESS_COOKIE, accessToken, { ...cookieBase(), maxAge: tokenTtlSeconds("access") });
+  store.set(REFRESH_COOKIE, refreshToken, { ...cookieBase(), maxAge: tokenTtlSeconds("refresh") });
 }
 
 export async function clearAuthCookies() {

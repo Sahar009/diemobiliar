@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, ClipboardCheck } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,11 +27,42 @@ const cantons = ["ZH", "BE", "LU", "UR", "SZ", "OW", "NW", "GL", "ZG", "FR", "SO
 const steps = ["Who are you insuring?", "What do you need?", "Where do you live?", "Your situation", "Recommendations"];
 
 export function InsuranceFinder() {
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [person, setPerson] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [canton, setCanton] = useState<string | null>(null);
   const [situation, setSituation] = useState<string | null>(null);
+  const [applying, setApplying] = useState<string | null>(null);
+
+  // Create a saved quote for the chosen recommendation, then go to the quotes list.
+  async function apply(productSlug: string, categorySlug: string) {
+    setApplying(productSlug);
+    try {
+      const res = await fetch("/api/v1/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categorySlug,
+          productSlug,
+          riskAttributes: { person, canton, situation, source: "insurance-finder" },
+        }),
+      });
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message ?? "Could not create the quote");
+        return;
+      }
+      toast.success("Quote saved — continue it into an application anytime");
+      router.push("/dashboard/quotes");
+    } finally {
+      setApplying(null);
+    }
+  }
 
   const recommendations = useMemo(() => {
     if (!category) return [];
@@ -163,12 +196,22 @@ export function InsuranceFinder() {
                       <p className="font-medium">{p.name}</p>
                       <p className="text-sm text-muted-foreground">from CHF {p.fromPremium}/year</p>
                     </div>
-                    <Link
-                      href={`/insurance/${p.categorySlug}/${p.slug}`}
-                      className={buttonVariants({ variant: "outline", size: "sm" })}
-                    >
-                      View <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                    </Link>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Link
+                        href={`/insurance/${p.categorySlug}/${p.slug}`}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        View <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                      </Link>
+                      <Button
+                        size="sm"
+                        className="bg-brand hover:bg-brand/90"
+                        disabled={applying !== null}
+                        onClick={() => apply(p.slug, p.categorySlug)}
+                      >
+                        {applying === p.slug ? "Saving…" : "Apply"}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -192,9 +235,13 @@ export function InsuranceFinder() {
                 Continue <ArrowRight className="ml-1 h-4 w-4" />
               </Button>
             ) : (
-              <Link href="/dashboard/quotes" className={buttonVariants({ className: "bg-brand text-brand-foreground hover:bg-brand/90" })}>
-                <ClipboardCheck className="mr-1 h-4 w-4" /> Apply online
-              </Link>
+              <Button
+                className="bg-brand hover:bg-brand/90"
+                disabled={!recommendations[0] || applying !== null}
+                onClick={() => recommendations[0] && apply(recommendations[0].slug, recommendations[0].categorySlug)}
+              >
+                <ClipboardCheck className="mr-1 h-4 w-4" /> {applying ? "Saving…" : "Apply online"}
+              </Button>
             )}
           </div>
         </CardContent>

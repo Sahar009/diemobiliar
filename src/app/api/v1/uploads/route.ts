@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { ok, fail, ApiError } from "@/lib/api";
-import { getCurrentUser } from "@/services/auth.service";
+import { getCurrentUser, isStaff } from "@/services/auth.service";
 import { notifyUser } from "@/services/notification.service";
 import { sendDocumentReceivedEmail, sendDocumentStatusEmail } from "@/lib/mail";
 import { DOC_KIND_LABELS, DOC_STATUS_META } from "@/lib/application-types";
@@ -127,29 +127,24 @@ export async function DELETE(request: Request) {
 
 const DOC_STATUSES = new Set(["IN_REVIEW", "VERIFIED", "NOT_VERIFIED"]);
 
-// PATCH /api/v1/uploads — update a document's review status.
+// PATCH /api/v1/uploads — update a document's review status (staff only).
+// Applicants must never be able to verify their own uploads.
 // Body: { id: string, status: "IN_REVIEW" | "VERIFIED" | "NOT_VERIFIED" }
 export async function PATCH(request: Request) {
   await connection();
   try {
     const user = await getCurrentUser();
     if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Sign in to manage documents");
+    if (!isStaff(user)) throw new ApiError(403, "FORBIDDEN", "Only staff can change document status");
 
     const body = (await request.json()) as { id?: string; status?: string };
     if (!body.id || !body.status || !DOC_STATUSES.has(body.status)) {
       throw new ApiError(400, "VALIDATION_ERROR", "id and a valid status are required");
     }
 
-    const doc = await prisma.document.findFirst({ where: { id: body.id, userId: user.id } });
+    // Staff may review documents belonging to any user.
+    const doc = await prisma.document.findUnique({ where: { id: body.id } });
     if (!doc) throw new ApiError(404, "NOT_FOUND", "Document not found");
-
-    if (doc.entityType === "APPLICATION") {
-      const app = await prisma.application.findUnique({ where: { id: doc.entityId } });
-      if (!app || app.userId !== user.id) throw new ApiError(404, "NOT_FOUND", "Document not found");
-      if (app.status !== "DRAFT") {
-        throw new ApiError(409, "INVALID_STATUS", "Document status can only change while the application is a draft");
-      }
-    }
 
     const updated = await prisma.document.update({
       where: { id: doc.id },

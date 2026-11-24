@@ -1,0 +1,12 @@
+my connection id: 1665101
+visible connections: 5
+ - id=NaN user=undefined host=undefined state=undefined time=undefined
+   kill failed: 
+ - id=NaN user=undefined host=undefined state=undefined time=undefined
+   kill failed: 
+ - id=NaN user=undefined host=undefined state=undefined time=undefined
+   kill failed: 
+ - id=NaN user=undefined host=undefined state=undefined time=undefined
+   kill failed: 
+ - id=NaN user=undefined host=undefined state=undefined time=undefined
+   kill failed: 

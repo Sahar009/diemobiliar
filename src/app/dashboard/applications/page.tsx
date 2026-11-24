@@ -38,9 +38,14 @@ export default async function ApplicationsPage() {
             Insurance applications created from your quotes. Submit a draft to start the review.
           </p>
         </div>
-        <Link href="/dashboard/quotes" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          My quotes
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/dashboard/quotes" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            My quotes
+          </Link>
+          <Link href="/apply" className={buttonVariants({ size: "sm" }) + " bg-brand hover:bg-brand/90"}>
+            New application
+          </Link>
+        </div>
       </div>
 
       {applications.length === 0 ? (
@@ -61,8 +66,13 @@ export default async function ApplicationsPage() {
             const title = a.product?.name ?? (type === "BENEFICIARY_CLAIM" ? "Beneficiary claim" : type === "ESTATE_CLAIM" ? "Estate / inheritance claim" : "Application");
             const subtitle = a.product?.category.name ?? (type ? "Claim" : "");
             return (
-              <Card key={a.id}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-4 py-5">
+              <Card key={a.id} className="relative transition-shadow hover:shadow-md">
+                <Link
+                  href={`/dashboard/applications/${a.id}`}
+                  aria-label={`View application ${a.reference}`}
+                  className="absolute inset-0 z-0 rounded-xl"
+                />
+                <CardContent className="pointer-events-none relative flex flex-wrap items-center justify-between gap-4 py-5">
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-semibold">{title}</p>
@@ -83,7 +93,9 @@ export default async function ApplicationsPage() {
                         <p className="text-xl font-bold">CHF {premium.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/yr</span></p>
                       </div>
                     )}
-                    <ApplicationActions applicationId={a.id} status={a.status} />
+                    <span className="pointer-events-auto">
+                      <ApplicationActions applicationId={a.id} status={a.status} />
+                    </span>
                   </div>
                 </CardContent>
               </Card>

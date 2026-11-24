@@ -45,7 +45,7 @@ export async function createSession(userId: string, userAgent?: string, ipAddres
       refreshHash: "pending",
       userAgent,
       ipAddress,
-      expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+      expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000),
     },
   });
   const realRefresh = signRefreshToken(userId, session.id);

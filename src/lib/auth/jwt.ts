@@ -28,6 +28,11 @@ function parseTtl(ttl: string): number {
   return n * mult;
 }
 
+export function tokenTtlSeconds(type: TokenType): number {
+  const env = getEnv();
+  return parseTtl(type === "access" ? env.JWT_ACCESS_TTL : env.JWT_REFRESH_TTL);
+}
+
 export function signAccessToken(userId: string, sessionId: string): string {
   const env = getEnv();
   return jwt.sign({ sub: userId, sid: sessionId, type: "access" }, env.JWT_ACCESS_SECRET, {

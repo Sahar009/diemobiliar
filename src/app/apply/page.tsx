@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowRight, FileText, Landmark, ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/services/auth.service";
+import { getUserApplication } from "@/services/application.service";
 import { listUserQuotes } from "@/services/quote-engine.service";
+import { prisma } from "@/lib/prisma";
+import { APP_TYPE_LABELS, applicationTypeOf } from "@/lib/application-types";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ApplyWizard } from "@/components/apply-wizard";
@@ -16,13 +19,71 @@ export const instant = false;
 export default async function ApplyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ quote?: string; type?: string }>;
+  searchParams: Promise<{ quote?: string; type?: string; app?: string }>;
 }) {
   await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { quote, type } = await searchParams;
+  const { quote, type, app: appId } = await searchParams;
+
+  // Resume an existing draft — restore saved form data, step and documents.
+  if (appId) {
+    let draft;
+    try {
+      draft = await getUserApplication(user.id, appId);
+    } catch {
+      notFound();
+    }
+    if (draft.status !== "DRAFT") redirect(`/dashboard/applications/${draft.id}`);
+
+    const data = (draft.data ?? {}) as Record<string, unknown>;
+    const form = (data.form ?? {}) as Record<string, unknown>;
+    const resumeType = applicationTypeOf(draft.data);
+    const resumeDocs = await prisma.document.findMany({
+      where: { entityType: "APPLICATION", entityId: draft.id },
+      orderBy: { createdAt: "asc" },
+    });
+
+    return (
+      <>
+        <SiteHeader />
+        <main className="flex-1 bg-muted/30">
+          <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+            <h1 className="text-3xl font-bold tracking-tight">
+              {resumeType === "BENEFICIARY_CLAIM"
+                ? "Beneficiary claim"
+                : resumeType === "ESTATE_CLAIM"
+                  ? "Estate / inheritance claim"
+                  : "Apply for insurance"}
+            </h1>
+            <p className="mt-1 text-muted-foreground">
+              Continue your draft {draft.reference} — everything you saved is still here.
+            </p>
+            <div className="mt-8">
+              <ApplyWizard
+                appType={resumeType}
+                resume={{
+                  id: draft.id,
+                  step: typeof data.lastStep === "number" ? data.lastStep : 0,
+                  form: Object.fromEntries(Object.entries(form).map(([k, v]) => [k, String(v)])),
+                  docs: resumeDocs.map((d) => ({
+                    id: d.id,
+                    fileName: d.fileName,
+                    kind: d.kind ?? "other",
+                    url: d.storagePath,
+                    status: d.status as "IN_REVIEW" | "VERIFIED" | "NOT_VERIFIED",
+                  })),
+                }}
+              />
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
+
   const claimType = type === "beneficiary" ? "BENEFICIARY_CLAIM" : type === "estate" ? "ESTATE_CLAIM" : null;
   const appType = claimType ?? "INSURANCE";
 

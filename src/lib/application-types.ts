@@ -25,8 +25,11 @@ export const DOC_CHECKLISTS: Record<AppType, DocSlotDef[]> = {
   BENEFICIARY_CLAIM: [
     { kind: "id-front", label: "ID card — front", required: true },
     { kind: "id-back", label: "ID card — back", required: true },
+    { kind: "passport", label: "Passport (bio page)", required: true },
     { kind: "passport-photo", label: "Passport photograph", required: true },
+    { kind: "proof-of-address", label: "Proof of address (e.g. residence confirmation, utility bill)", required: true },
     { kind: "death-certificate", label: "Certified death certificate", required: true },
+    { kind: "proof-of-relationship", label: "Proof of relationship (e.g. marriage / birth certificate, beneficiary designation)", required: true },
     { kind: "birth-certificate", label: "Birth certificate" },
     { kind: "claimant-statement", label: "Completed beneficiary / claimant statement", required: true },
     { kind: "policy-document", label: "Policy document (if available)" },

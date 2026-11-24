@@ -45,6 +45,27 @@ export function LoginForm() {
     }
   }
 
+  async function onPasskey() {
+    if (typeof window === "undefined" || !window.PublicKeyCredential) {
+      toast.error("Passkeys aren't supported on this device or browser");
+      return;
+    }
+    try {
+      const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (!available) {
+        toast.error("No passkey-capable authenticator found on this device");
+        return;
+      }
+      toast.info("Passkey sign-in isn't set up for your account yet — use email & password");
+    } catch {
+      toast.error("Passkeys aren't supported on this device or browser");
+    }
+  }
+
+  function onSwissId() {
+    toast.info("SwissID sign-in isn't available yet — please use email & password");
+  }
+
   const labelClass = "mb-1.5 block text-xs font-medium text-foreground";
   const inputClass =
     "w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition-colors focus:border-brand";
@@ -97,13 +118,17 @@ export function LoginForm() {
           </button>
           <button
             type="button"
-            className="w-full rounded-full border border-brand/60 py-2.5 text-xs font-medium text-brand transition-colors hover:bg-brand/5"
+            onClick={onPasskey}
+            disabled={loading}
+            className="w-full rounded-full border border-brand/60 py-2.5 text-xs font-medium text-brand transition-colors hover:bg-brand/5 disabled:opacity-60"
           >
             {t("auth.passkey")}
           </button>
           <button
             type="button"
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-neutral-300 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-neutral-50"
+            onClick={onSwissId}
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-neutral-300 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-neutral-50 disabled:opacity-60"
           >
             {t("auth.swissid")}
             <SwissFlag className="h-4 w-4" />
