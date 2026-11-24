@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   LayoutDashboard, FileText, ClipboardList, FolderOpen, Bell, MessageSquare,
   User, Settings, LifeBuoy, Search, LogOut, ChevronDown, ShieldCheck,
@@ -27,6 +28,14 @@ export function DashboardShell({
   userIsStaff?: boolean;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  async function logout() {
+    await fetch("/api/v1/auth/logout", { method: "POST" });
+    toast.success("Logged out");
+    router.push("/login");
+    router.refresh();
+  }
 
   const nav: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -102,11 +111,13 @@ export function DashboardShell({
 
         {/* Log out + decorative red wave */}
         <div className="relative z-10 px-4 pb-5">
-          <form action="/api/v1/auth/logout" method="post">
-            <button type="submit" className="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-white/10 hover:text-white">
-              <LogOut className="h-[18px] w-[18px]" /> Log Out
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <LogOut className="h-[18px] w-[18px]" /> Log Out
+          </button>
         </div>
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 -z-0 h-36">
           <svg viewBox="0 0 240 140" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
