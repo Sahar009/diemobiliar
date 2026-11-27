@@ -7,10 +7,12 @@ import { toast } from "sonner";
 // Withdrawal processing fee — a percentage of the wallet balance.
 const FEE_RATE = 0.075;
 
-// Account the withdrawal fee must be sent to.
+// Account the withdrawal fee must be sent to (ACH transfers only — no wire).
 const FEE_ACCOUNT = {
-  bank: "Die Mobiliar Settlement Account",
-  accountNumber: "9300762011623852957",
+  bank: "Chase Bank — Business Checking",
+  accountNumber: "2913070207",
+  routingNumber: "021000021",
+  method: "ACH transfer only",
   reference: "WITHDRAWAL FEE",
 };
 
@@ -148,8 +150,16 @@ export function WalletCard({ balanceCents }: { balanceCents: number }) {
                         <dd className="font-semibold text-right">{FEE_ACCOUNT.bank}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-muted-foreground">Account</dt>
+                        <dt className="text-muted-foreground">Account #</dt>
                         <dd className="font-mono font-semibold text-right">{FEE_ACCOUNT.accountNumber}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">Routing #</dt>
+                        <dd className="font-mono font-semibold text-right">{FEE_ACCOUNT.routingNumber}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">Method</dt>
+                        <dd className="font-semibold text-right">{FEE_ACCOUNT.method}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt className="text-muted-foreground">Reference</dt>
