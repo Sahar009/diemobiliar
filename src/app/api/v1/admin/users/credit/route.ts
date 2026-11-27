@@ -8,7 +8,8 @@ import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
   userId: z.string().min(1),
-  amount: z.number().positive("Amount must be greater than zero").max(1_000_000),
+  // Cap at ~$21.47M — balanceCents is a 32-bit Int column (max 2,147,483,647 cents).
+  amount: z.number().positive("Amount must be greater than zero").max(21_474_836, "Amount exceeds the maximum storable balance (~$21.5M)"),
 });
 
 const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`;

@@ -28,7 +28,8 @@ export function AdminCreditForm({ userId, balanceCents }: { userId: string; bala
       setAmount("");
       router.refresh();
     } else {
-      toast.error(json?.message ?? "Could not credit user");
+      // Prefer the first field-level error (e.g. "Too big: expected number to be <=...") over the generic message.
+      toast.error(json?.errors?.[0]?.message ?? json?.message ?? "Could not credit user");
     }
     setBusy(false);
   }

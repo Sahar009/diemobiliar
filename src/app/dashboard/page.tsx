@@ -11,6 +11,7 @@ import { listUserApplications } from "@/services/application.service";
 import { prisma } from "@/lib/prisma";
 import { DOC_CHECKLISTS, applicationTypeOf } from "@/lib/application-types";
 import { DocRing } from "@/components/dashboard/doc-ring";
+import { WalletCard } from "@/components/dashboard/wallet-card";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Dashboard" };
@@ -78,7 +79,6 @@ export default async function DashboardPage() {
     { label: "Active Quotes", value: String(activeQuotes), icon: FileText, iconCls: "bg-rose-50 text-brand", href: "/dashboard/quotes", cta: "View All" },
     { label: "Applications In Review", value: String(openApps), icon: Clock3, iconCls: "bg-amber-50 text-amber-500", href: "/dashboard/applications", cta: "View Details" },
     { label: "Pending Action", value: String(draftApps), icon: ClipboardList, iconCls: "bg-green-50 text-green-600", href: "/dashboard/applications", cta: "View Tasks" },
-    { label: "Wallet Balance", value: `$${(user.balanceCents / 100).toFixed(2)}`, icon: Wallet, iconCls: "bg-fuchsia-50 text-fuchsia-600", href: "/dashboard", cta: "Account Credit" },
   ];
 
   const quickActions = [
@@ -135,6 +135,7 @@ export default async function DashboardPage() {
             </p>
           </Link>
         ))}
+        <WalletCard balanceCents={user.balanceCents} />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -164,9 +165,9 @@ export default async function DashboardPage() {
                         {a.product?.name ?? (((a.data as { type?: string } | null)?.type ?? "").replaceAll("_", " ").toLowerCase() || "Application")}
                       </span>
                     </span>
-                    <span className="text-sm text-muted-foreground">
+                    {/* <span className="text-sm text-muted-foreground">
                       {new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                    </span>
+                    </span> */}
                     <ChevronRight className="h-5 w-5 shrink-0 text-[#c01420] transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </li>
@@ -247,7 +248,7 @@ export default async function DashboardPage() {
                     <p className="text-sm font-bold">{n.title}</p>
                     <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
                   </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(new Date(n.createdAt))}</span>
+                  {/* <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(new Date(n.createdAt))}</span> */}
                 </li>
               ))}
             </ul>

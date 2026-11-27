@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
             <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">{product.name}</h1>
             <p className="mt-4 max-w-2xl text-lg text-neutral-300">{product.summary}</p>
             <p className="mt-6 text-sm text-neutral-400">
-              From <span className="font-semibold text-white">CHF {product.fromPremium}/year</span> — illustrative price
+              Get a tailored quote free of charge.
             </p>
           </div>
         </section>
@@ -91,7 +91,7 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
                   {product.addOns.map((a) => (
                     <div key={a.name} className="flex items-center justify-between rounded-lg border p-4">
                       <span className="text-sm font-medium">{a.name}</span>
-                      <span className="text-sm text-muted-foreground">+CHF {a.price}/yr</span>
+                      <span className="text-xs text-muted-foreground">Optional</span>
                     </div>
                   ))}
                 </div>
@@ -140,7 +140,7 @@ export default async function ProductPage({ params }: PageProps<"/insurance/[cat
                       <Card className="h-full transition-shadow hover:shadow-md">
                         <CardHeader className="p-4">
                           <CardTitle className="text-sm">{r.name}</CardTitle>
-                          <p className="text-xs text-muted-foreground">from CHF {r.fromPremium}/yr</p>
+                          <p className="text-xs text-muted-foreground">{r.summary}</p>
                         </CardHeader>
                       </Card>
                     </Link>

@@ -1,18 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import type { Product } from "@/lib/catalog-data";
-
-type CalcResult = {
-  annualPremium: number;
-  monthlyPremium: number;
-  currency: string;
-};
 
 const slugify = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -23,8 +16,6 @@ export function QuoteCalculator({ product }: { product: Product }) {
     product.deductibles[1]?.amount ?? product.deductibles[0]?.amount ?? 0
   );
   const [addons, setAddons] = useState<Set<string>>(new Set());
-  const [result, setResult] = useState<CalcResult | null>(null);
-  const [calculating, setCalculating] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const payload = useMemo(
@@ -36,25 +27,6 @@ export function QuoteCalculator({ product }: { product: Product }) {
     }),
     [product.categorySlug, product.slug, deductible, addons]
   );
-
-  // Server-side calculation — debounced on input change.
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      setCalculating(true);
-      try {
-        const res = await fetch("/api/v1/quotes/calculate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const json = await res.json();
-        if (res.ok && json.success) setResult(json.data);
-      } finally {
-        setCalculating(false);
-      }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [payload]);
 
   const toggleAddon = (name: string) => {
     setAddons((prev) => {
@@ -130,7 +102,7 @@ export function QuoteCalculator({ product }: { product: Product }) {
                     />
                     {a.name}
                   </span>
-                  <span className="font-medium">+CHF {a.price}/yr</span>
+                  <span className="text-xs text-muted-foreground">Optional</span>
                 </label>
               ))}
             </div>
@@ -138,23 +110,15 @@ export function QuoteCalculator({ product }: { product: Product }) {
         )}
 
         <div className="rounded-lg bg-muted p-4">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm text-muted-foreground">Estimated annual premium</span>
-            <span className="text-2xl font-bold">
-              {calculating && !result ? "…" : `CHF ${(result?.annualPremium ?? product.fromPremium).toLocaleString()}`}
-            </span>
-          </div>
-          <div className="mt-1 flex items-baseline justify-between text-sm">
-            <span className="text-muted-foreground">or monthly</span>
-            <span className="font-medium">CHF {(result?.monthlyPremium ?? Math.round(product.fromPremium / 12)).toLocaleString()}</span>
-          </div>
-          <Badge variant="outline" className="mt-3">Server-calculated price</Badge>
+          <p className="text-sm text-muted-foreground">
+            Quotes and pricing are free of charge — your premium is confirmed individually once you submit a request.
+          </p>
         </div>
 
         <Button
           className="w-full bg-brand hover:bg-brand/90"
           onClick={saveQuote}
-          disabled={saving || calculating}
+          disabled={saving}
         >
           {saving ? "Saving…" : "Get this quote"}
         </Button>

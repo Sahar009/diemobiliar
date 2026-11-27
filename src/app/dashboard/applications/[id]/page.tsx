@@ -88,6 +88,9 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     throw e;
   }
 
+  // Submitted applications are locked — only drafts can be opened.
+  if (app.status !== "DRAFT") redirect("/dashboard/applications");
+
   const [documents, policy] = await Promise.all([
     prisma.document.findMany({
       where: { entityType: "APPLICATION", entityId: app.id },
@@ -99,9 +102,6 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   const data = (app.data ?? {}) as Record<string, unknown>;
   const type = applicationTypeOf(app.data);
   const title = app.product?.name ?? APP_TYPE_LABELS[type];
-  const premium = data.annualPremium != null ? Number(data.annualPremium) : null;
-  const monthly = data.monthlyPremium != null ? Number(data.monthlyPremium) : null;
-
   // Internal keys already surfaced in the header/details sections.
   const INTERNAL = new Set(["type", "quoteReference", "annualPremium", "monthlyPremium", "billingFrequency"]);
   const dataRows = flatten(Object.fromEntries(Object.entries(data).filter(([k]) => !INTERNAL.has(k))));
@@ -127,15 +127,6 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           </p>
         </div>
         <div className="flex flex-col items-end gap-3">
-          {premium != null && (
-            <p className="text-xl font-bold">
-              CHF {premium.toFixed(2)}
-              <span className="text-sm font-normal text-muted-foreground">/yr</span>
-            </p>
-          )}
-          {monthly != null && (
-            <p className="-mt-2 text-sm text-muted-foreground">CHF {monthly.toFixed(2)}/mo</p>
-          )}
           <ApplicationActions applicationId={app.id} status={app.status} />
         </div>
       </section>
@@ -163,8 +154,6 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
             <Row label="Category" value={app.product?.category.name} />
             <Row label="Quote" value={app.quote?.reference ?? (data.quoteReference as string | undefined)} />
             <Row label="Billing" value={(data.billingFrequency as string | undefined)?.replaceAll("_", " ")} />
-            <Row label="Annual premium" value={premium != null ? `CHF ${premium.toFixed(2)}` : null} />
-            <Row label="Monthly premium" value={monthly != null ? `CHF ${monthly.toFixed(2)}` : null} />
             <Row label="Submitted" value={date(app.submittedAt)} />
             <Row label="Reviewed" value={date(app.reviewedAt)} />
             <Row label="Decided" value={date(app.decidedAt)} />

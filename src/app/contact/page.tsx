@@ -35,18 +35,18 @@ export default function ContactPage() {
                     <p className="text-sm text-muted-foreground">Musterstrasse 1, 8000 Zürich, Switzerland</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
+                {/* <div className="flex items-start gap-3">
                   <Phone className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
                     <p className="font-medium">Phone</p>
                     <p className="text-sm text-muted-foreground">+41 00 000 00 00</p>
                   </div>
-                </div>
+                </div> */}
                 <div className="flex items-start gap-3">
                   <Mail className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
                     <p className="font-medium">Email</p>
-                    <p className="text-sm text-muted-foreground">support@example.local</p>
+                    <p className="text-sm text-muted-foreground">support@mobiliar.health</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

@@ -110,11 +110,7 @@ export function FeaturedProducts() {
                 <p className="text-sm text-muted-foreground">{p.summary}</p>
               </CardHeader>
               <CardContent className="mt-auto">
-                <p className="text-2xl font-bold">
-                  CHF {p.fromPremium}
-                  <span className="text-sm font-normal text-muted-foreground">/year from</span>
-                </p>
-                <ul className="mt-4 space-y-1.5 text-sm">
+                <ul className="space-y-1.5 text-sm">
                   {p.benefits.slice(0, 3).map((b) => (
                     <li key={b} className="flex items-start gap-2">
                       <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {b}

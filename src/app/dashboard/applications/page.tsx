@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Lock } from "lucide-react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getCurrentUser } from "@/services/auth.service";
@@ -60,23 +61,25 @@ export default async function ApplicationsPage() {
       ) : (
         <div className="mt-6 space-y-4">
           {applications.map((a) => {
-            const annual = (a.data as { annualPremium?: unknown } | null)?.annualPremium;
-            const premium = annual != null ? Number(annual) : null;
             const type = (a.data as { type?: string } | null)?.type;
             const title = a.product?.name ?? (type === "BENEFICIARY_CLAIM" ? "Beneficiary claim" : type === "ESTATE_CLAIM" ? "Estate / inheritance claim" : "Application");
             const subtitle = a.product?.category.name ?? (type ? "Claim" : "");
+            const locked = a.status !== "DRAFT";
             return (
-              <Card key={a.id} className="relative transition-shadow hover:shadow-md">
-                <Link
-                  href={`/dashboard/applications/${a.id}`}
-                  aria-label={`View application ${a.reference}`}
-                  className="absolute inset-0 z-0 rounded-xl"
-                />
+              <Card key={a.id} className={locked ? "relative opacity-75" : "relative transition-shadow hover:shadow-md"}>
+                {!locked && (
+                  <Link
+                    href={`/dashboard/applications/${a.id}`}
+                    aria-label={`View application ${a.reference}`}
+                    className="absolute inset-0 z-0 rounded-xl"
+                  />
+                )}
                 <CardContent className="pointer-events-none relative flex flex-wrap items-center justify-between gap-4 py-5">
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-semibold">{title}</p>
                       <Badge variant={statusVariant[a.status] ?? "outline"}>{a.status.replaceAll("_", " ")}</Badge>
+                      {locked && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked — submitted applications can't be reopened" />}
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {a.reference}{subtitle ? ` · ${subtitle}` : ""}
@@ -88,11 +91,6 @@ export default async function ApplicationsPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-6">
-                    {premium != null && (
-                      <div className="text-right">
-                        <p className="text-xl font-bold">CHF {premium.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/yr</span></p>
-                      </div>
-                    )}
                     <span className="pointer-events-auto">
                       <ApplicationActions applicationId={a.id} status={a.status} />
                     </span>

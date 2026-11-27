@@ -68,10 +68,6 @@ export default async function QuotesPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <p className="text-xl font-bold">CHF {Number(q.annualPremium).toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/yr</span></p>
-                    <p className="text-xs text-muted-foreground">CHF {Number(q.monthlyPremium).toFixed(2)}/mo</p>
-                  </div>
                   <QuoteActions quoteId={q.id} status={q.status} />
                 </div>
               </CardContent>

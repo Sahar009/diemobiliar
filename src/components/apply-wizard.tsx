@@ -39,6 +39,8 @@ type FieldDef = {
   placeholder?: string;
   hint?: string;
   showIf?: { key: string; equals: string };
+  // Optional format check — return an error message or null when valid.
+  validate?: (value: string, form: Record<string, string>) => string | null;
 };
 
 type DocSlot = DocSlotDef;
@@ -74,6 +76,20 @@ const relationshipOptions = [
   { value: "other", label: "Other" },
 ];
 
+// ISO 3166-1 alpha-2 codes → flag emoji + English country name for select fields.
+const countryCodes =
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const countryFlag = (cc: string) =>
+  String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+const countryOptions = [
+  { value: "", label: "Select a country" },
+  ...countryCodes.map((cc) => {
+    const name = regionNames.of(cc) ?? cc;
+    return { value: name, label: `${countryFlag(cc)} ${name}` };
+  }),
+];
+
 const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
   INSURANCE: {
     label: "Insurance application",
@@ -92,7 +108,7 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
           { key: "street", label: "Street & no.", required: true, full: true },
           { key: "zip", label: "ZIP", required: true, placeholder: "8000" },
           { key: "city", label: "City", required: true },
-          { key: "nationality", label: "Nationality", placeholder: "Swiss" },
+          { key: "nationality", label: "Nationality", type: "select", options: countryOptions },
           {
             key: "maritalStatus", label: "Marital status", type: "select",
             options: [
@@ -131,7 +147,8 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
             ],
           },
           { key: "priorClaimsDetails", label: "Claim details", showIf: { key: "priorClaims", equals: "yes" } },
-          { key: "iban", label: "IBAN for refunds", full: true, placeholder: "CH…" },
+          { key: "accountNumber", label: "Account number for refunds" },
+          { key: "routingNumber", label: "Routing number", placeholder: "9 digits" },
           { key: "notes", label: "Notes for the reviewer", type: "textarea", full: true },
         ],
       },
@@ -150,19 +167,23 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
         description: "Details about the insured person and the policy being claimed.",
         fields: [
           { key: "policyNumber", label: "Policy number", required: true, placeholder: "e.g. 123456789" },
-          { key: "insuredFullName", label: "Insured's full name", required: true },
+          { key: "insuredFirstName", label: "Insured's first name", required: true },
+          { key: "insuredMiddleName", label: "Insured's middle name (if available)" },
+          { key: "insuredLastName", label: "Insured's last name", required: true },
           { key: "insuredDob", label: "Insured's date of birth", required: true, type: "date" },
-          { key: "dateOfDeath", label: "Date of death", required: true, type: "date" },
-          { key: "stateOfResidence", label: "State / canton of residence at time of death", required: true, full: true },
+          { key: "dateOfDeath", label: "Date of death", type: "date" },
+          { key: "stateOfResidence", label: "State / canton of residence", required: true, full: true },
         ],
       },
       {
         title: "Beneficiary details",
         description: "Who receives the benefit and who is filing this claim.",
         fields: [
-          { key: "beneficiaryFullName", label: "Beneficiary's full legal name", required: true, full: true },
+          { key: "beneficiaryFirstName", label: "Beneficiary's first name", required: true },
+          { key: "beneficiaryMiddleName", label: "Beneficiary's middle name (if available)" },
+          { key: "beneficiaryLastName", label: "Beneficiary's last name", required: true },
           { key: "beneficiaryDob", label: "Date of birth", required: true, type: "date" },
-          { key: "beneficiaryNationality", label: "Nationality", required: true, placeholder: "Swiss" },
+          { key: "beneficiaryNationality", label: "Nationality", required: true, type: "select", options: countryOptions },
           {
             key: "beneficiaryMaritalStatus", label: "Marital status", type: "select",
             options: [
@@ -191,10 +212,21 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
               { value: "residence_permit", label: "Residence permit" },
             ],
           },
-          { key: "beneficiaryIdNumber", label: "ID / passport number", required: true },
+          {
+            key: "beneficiaryIdNumber", label: "ID / passport number", required: true,
+            hint: "US passports are exactly 9 digits.",
+            validate: (v, f) =>
+              f.beneficiaryIdType === "passport"
+                ? /^[0-9]{9}$/.test(v)
+                  ? null
+                  : "Passport numbers must be 9 digits"
+                : /^[A-Za-z0-9]{5,15}$/.test(v)
+                  ? null
+                  : "ID number must be 5–15 letters/digits",
+          },
           { key: "beneficiaryIdExpiry", label: "Expiry date", required: true, type: "date" },
           { key: "ssnOrTin", label: "SSN / TIN", hint: "Only if your insurer requests tax identification." },
-          { key: "taxResidenceCountry", label: "Country of tax residence", required: true, placeholder: "Switzerland" },
+          { key: "taxResidenceCountry", label: "Country of tax residence", required: true, type: "select", options: countryOptions },
           {
             key: "usPerson", label: "US person? (FATCA)", required: true, type: "select",
             options: [
@@ -220,7 +252,7 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
           { key: "claimantStreet", label: "Street & no.", required: true, full: true },
           { key: "claimantZip", label: "ZIP", required: true },
           { key: "claimantCity", label: "City", required: true },
-          { key: "claimantCountry", label: "Country of residence", required: true, placeholder: "Switzerland" },
+          { key: "claimantCountry", label: "Country of residence", required: true, type: "select", options: countryOptions },
           { key: "claimantPhone", label: "Phone", required: true, type: "tel" },
           { key: "claimantEmail", label: "Email", required: true, type: "email" },
         ],
@@ -232,13 +264,16 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
           {
             key: "paymentPreference", label: "Payment preference", required: true, type: "select",
             options: [
-              { value: "bank_transfer", label: "Bank transfer" },
+              { value: "bank_account", label: "Bank account" },
+              { value: "mobile_transfer", label: "Mobile transfer" },
+              { value: "ach", label: "ACH transfer" },
               { value: "cheque", label: "Cheque" },
-              { value: "lump_sum", label: "Lump-sum settlement" },
-              { value: "installments", label: "Installments" },
             ],
           },
-          { key: "iban", label: "IBAN / account for payout", required: true, placeholder: "CH…" },
+          {
+            key: "accountNumber", label: "Account number / routing number", required: true,
+            placeholder: "e.g. 123456789 / 021000021",
+          },
           { key: "signatureName", label: "Signature — type your full legal name", required: true, type: "signature", full: true },
           { key: "signatureDate", label: "Date of signature", required: true, type: "date" },
           { key: "notes", label: "Additional notes", type: "textarea", full: true },
@@ -260,7 +295,7 @@ const TYPE_CONFIGS: Record<AppType, TypeConfig> = {
         fields: [
           { key: "deceasedFullName", label: "Deceased person's legal name", required: true },
           { key: "deceasedDob", label: "Date of birth", required: true, type: "date" },
-          { key: "dateOfDeath", label: "Date of death", required: true, type: "date" },
+          { key: "dateOfDeath", label: "Date of death", type: "date" },
           { key: "stateCountyOfDeath", label: "State & county of death / residence", required: true },
           { key: "lastKnownAddress", label: "Last known address", required: true, full: true },
         ],
@@ -372,7 +407,7 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
     hasWill: "yes",
     probateOpened: "no",
     assetType: "life_insurance",
-    paymentPreference: "bank_transfer",
+    paymentPreference: "bank_account",
     beneficiaryIdType: "id_card",
     usPerson: "no",
     pepStatus: "no",
@@ -429,7 +464,8 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
           applicantFullName: f.applicantFullName || fullName,
           applicantEmail: f.applicantEmail || u.email || "",
           applicantPhone: f.applicantPhone || u.phone || "",
-          beneficiaryFullName: f.beneficiaryFullName || fullName,
+          beneficiaryFirstName: f.beneficiaryFirstName || u.firstName || "",
+          beneficiaryLastName: f.beneficiaryLastName || u.lastName || "",
           beneficiaryDob: f.beneficiaryDob || dob,
           beneficiaryNationality: f.beneficiaryNationality || u.nationality || "",
           beneficiaryMaritalStatus: f.beneficiaryMaritalStatus || u.maritalStatus || "",
@@ -454,11 +490,20 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
     return s.fields.filter((f) => !f.showIf || form[f.showIf.key] === f.showIf.equals);
   }
 
-  function stepValid(stepIndex: number): boolean {
-    if (stepIndex === 0) return appType !== "INSURANCE" || !!quote;
+  // Returns the first failing field's error message, or null when the step is valid.
+  function stepError(stepIndex: number): string | null {
+    if (stepIndex === 0) return appType === "INSURANCE" && !quote ? "Please load a quote first" : null;
     const fieldStep = config.fieldSteps[stepIndex - 1];
-    if (!fieldStep) return true;
-    return visibleFields(fieldStep).every((f) => !f.required || (form[f.key] ?? "").trim() !== "");
+    if (!fieldStep) return null;
+    for (const f of visibleFields(fieldStep)) {
+      const v = (form[f.key] ?? "").trim();
+      if (f.required && v === "") return `Please complete: ${f.label}`;
+      if (v !== "" && f.validate) {
+        const msg = f.validate(v, form);
+        if (msg) return msg;
+      }
+    }
+    return null;
   }
 
   const missingRequiredDocs = config.docs.filter(
@@ -513,11 +558,24 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
         if (!appId) return;
         await patchApplication({ lastStep: 1 });
       } else if (step < docsStepIndex) {
-        if (!stepValid(step)) {
-          toast.error("Please complete all required fields");
+        const fieldErr = stepError(step);
+        if (fieldErr) {
+          toast.error(fieldErr);
           return;
         }
-        if (!(await patchApplication({ form, lastStep: step + 1 }))) return;
+        // Split name inputs are concatenated and sent as the single full-name fields.
+        const insuredFullName = [form.insuredFirstName, form.insuredMiddleName, form.insuredLastName]
+          .filter((s) => (s ?? "").trim() !== "")
+          .join(" ");
+        const beneficiaryFullName = [form.beneficiaryFirstName, form.beneficiaryMiddleName, form.beneficiaryLastName]
+          .filter((s) => (s ?? "").trim() !== "")
+          .join(" ");
+        const formPayload = {
+          ...form,
+          ...(insuredFullName ? { insuredFullName } : {}),
+          ...(beneficiaryFullName ? { beneficiaryFullName } : {}),
+        };
+        if (!(await patchApplication({ form: formPayload, lastStep: step + 1 }))) return;
       } else if (step === docsStepIndex) {
         if (config.docsRequired && missingRequiredDocs.length > 0) {
           toast.error(`Required: ${missingRequiredDocs.map((d) => d.label).join(", ")}`);
@@ -634,15 +692,9 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
                   <p className="mt-1 text-sm text-muted-foreground">{config.introText}</p>
                   {quote ? (
                     <div className="mt-6 rounded-lg border p-5">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold">{quote.product.name}</p>
-                          <p className="text-sm text-muted-foreground">{quote.product.category.name} · {quote.reference}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-2xl font-bold">CHF {Number(quote.annualPremium).toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/yr</span></p>
-                          <p className="text-xs text-muted-foreground">CHF {Number(quote.monthlyPremium).toFixed(2)}/mo</p>
-                        </div>
+                      <div>
+                        <p className="font-semibold">{quote.product.name}</p>
+                        <p className="text-sm text-muted-foreground">{quote.product.category.name} · {quote.reference}</p>
                       </div>
                     </div>
                   ) : (
@@ -866,7 +918,7 @@ export function ApplyWizard({ quoteId, appType, resume }: { quoteId?: string; ap
                   <dd className="mt-1 font-medium">{config.label}</dd>
                   {quote && (
                     <dd className="text-muted-foreground">
-                      {quote.product.name} · CHF {Number(quote.annualPremium).toFixed(2)}/yr
+                      {quote.product.name} · {quote.reference}
                     </dd>
                   )}
                 </div>

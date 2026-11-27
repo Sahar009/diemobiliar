@@ -125,7 +125,7 @@ export default async function ApplyPage({
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{q.product.name}</span>
                           <span className="block text-xs text-muted-foreground">
-                            CHF {Number(q.annualPremium).toFixed(2)}/yr
+                            {q.reference}
                           </span>
                         </span>
                         <ArrowRight className="h-4 w-4 shrink-0 text-brand" />

@@ -194,7 +194,7 @@ export function InsuranceFinder() {
                   <li key={p.slug} className="flex items-center justify-between rounded-lg border p-4">
                     <div>
                       <p className="font-medium">{p.name}</p>
-                      <p className="text-sm text-muted-foreground">from CHF {p.fromPremium}/year</p>
+                      <p className="text-sm text-muted-foreground">{p.summary}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <Link

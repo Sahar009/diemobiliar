@@ -52,11 +52,7 @@ export default async function CategoryPage({ params }: PageProps<"/insurance/[ca
                     <p className="text-sm text-muted-foreground">{p.summary}</p>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-xl font-bold">
-                      CHF {p.fromPremium}
-                      <span className="text-sm font-normal text-muted-foreground">/year from</span>
-                    </p>
-                    <p className="mt-2 text-xs text-muted-foreground">{p.coverages.length} coverage areas</p>
+                    <p className="text-xs text-muted-foreground">{p.coverages.length} coverage areas</p>
                   </CardContent>
                 </Card>
               </Link>
