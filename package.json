@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:push": "prisma db push",
+    "db:ensure": "node scripts/ensure-db.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
