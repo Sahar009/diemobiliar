@@ -7,18 +7,14 @@
 //   npm run db:ensure -- "mysql://u:p@host/db" # pass the URL explicitly
 //
 // On Plesk, env vars are injected into the app process but NOT into npm
-// script runs — so pass the live DATABASE_URL as the argument.
+// script runs — so the live URL is embedded as the default below.
 
 import { PrismaClient } from "@prisma/client";
 
-const url = process.argv[2] ?? process.env.DATABASE_URL;
-if (!url) {
-  console.error(
-    'DATABASE_URL not found. Pass it explicitly:\n' +
-    '  npm run db:ensure -- "mysql://USER:PASSWORD@HOST:3306/DB_NAME"'
-  );
-  process.exit(1);
-}
+const LIVE_DB_URL =
+  "mysql://diemobiliar:1ja5*2f0H@localhost:3306/diemobiliar?connection_limit=5";
+
+const url = process.argv[2] ?? process.env.DATABASE_URL ?? LIVE_DB_URL;
 
 const prisma = new PrismaClient({ datasourceUrl: url });
 
