@@ -9,7 +9,10 @@ import { DOC_KIND_LABELS } from "@/lib/application-types";
 
 const schema = z.object({
   id: z.string().min(1),
-  status: z.enum(["IN_REVIEW", "VERIFIED", "NOT_VERIFIED"]),
+  status: z.enum(["IN_REVIEW", "VERIFIED", "NOT_VERIFIED"]).optional(),
+  locked: z.boolean().optional(),
+}).refine((v) => v.status !== undefined || v.locked !== undefined, {
+  message: "Nothing to update",
 });
 
 const TITLES: Record<string, string> = {
@@ -23,7 +26,7 @@ export async function POST(request: Request) {
   await connection();
   try {
     await requireStaff();
-    const { id, status } = schema.parse(await request.json());
+    const { id, status, locked } = schema.parse(await request.json());
 
     const doc = await prisma.document.findUnique({
       where: { id },
@@ -31,9 +34,15 @@ export async function POST(request: Request) {
     });
     if (!doc) throw new ApiError(404, "NOT_FOUND", "Document not found");
 
-    const updated = await prisma.document.update({ where: { id }, data: { status } });
+    const updated = await prisma.document.update({
+      where: { id },
+      data: {
+        ...(status !== undefined ? { status } : {}),
+        ...(locked !== undefined ? { locked } : {}),
+      },
+    });
 
-    if (doc.status !== status && doc.userId) {
+    if (status !== undefined && doc.status !== status && doc.userId) {
       const label = status.replaceAll("_", " ").toLowerCase();
       await notifyUser(
         doc.userId, "APPLICATION", TITLES[status],
@@ -48,7 +57,7 @@ export async function POST(request: Request) {
         );
       }
     }
-    return ok({ id: updated.id, status: updated.status }, "Document status updated");
+    return ok({ id: updated.id, status: updated.status, locked: updated.locked }, "Document updated");
   } catch (error) {
     return fail(error);
   }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileCheck, FileClock, FileText, FileX2, X, ZoomIn } from "lucide-react";
+import { FileCheck, FileClock, FileText, FileX2, Lock, X, ZoomIn } from "lucide-react";
+import { toast } from "sonner";
 import { DOC_STATUS_META, type DocStatus } from "@/lib/application-types";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ export type DocListItem = {
   url: string;
   kindLabel: string;
   status: DocStatus;
+  locked: boolean;
   mimeType: string;
   appLabel: string | null;
   date: string;
@@ -39,18 +41,25 @@ export function DocList({ items }: { items: DocListItem[] }) {
             <li key={d.id} className="doc-item flex items-center gap-4 py-3.5" style={{ animationDelay: `${i * 40}ms` }}>
               <button
                 type="button"
-                onClick={() => setViewing(d)}
-                className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand/10 text-brand transition-transform hover:scale-105"
-                aria-label={`View ${d.kindLabel}`}
+                onClick={() => d.locked ? toast.info("This document has been locked by our team.") : setViewing(d)}
+                className={cn(
+                  "group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform",
+                  d.locked ? "cursor-not-allowed bg-neutral-200 text-neutral-500" : "bg-brand/10 text-brand hover:scale-105"
+                )}
+                aria-label={d.locked ? `${d.kindLabel} is locked` : `View ${d.kindLabel}`}
               >
-                {isImage ? (
+                {d.locked ? (
+                  <Lock className="h-6 w-6" />
+                ) : isImage ? (
                   <img src={d.url} alt="" className="h-full w-full object-cover" loading="lazy" />
                 ) : (
                   <FileText className="h-6 w-6" />
                 )}
-                <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
-                  <ZoomIn className="h-4.5 w-4.5 text-white" />
-                </span>
+                {!d.locked && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                    <ZoomIn className="h-4.5 w-4.5 text-white" />
+                  </span>
+                )}
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{d.kindLabel}</p>
@@ -60,6 +69,11 @@ export function DocList({ items }: { items: DocListItem[] }) {
                   {" · "}{d.date}
                 </p>
               </div>
+              {d.locked && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-800 px-2.5 py-1 text-[11px] font-semibold text-white">
+                  <Lock className="h-3 w-3" /> Locked
+                </span>
+              )}
               <span className={cn("hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", meta.badge)}>
                 <StatusIcon className="h-3.5 w-3.5" />
                 {meta.label}

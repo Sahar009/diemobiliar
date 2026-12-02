@@ -33,6 +33,7 @@ export default async function AdminDocumentsPage() {
             kind: d.kind ?? "",
             kindLabel: DOC_KIND_LABELS[d.kind ?? ""] ?? "Document",
             status: d.status ?? "IN_REVIEW",
+            locked: d.locked,
             mimeType: d.mimeType,
             url: d.storagePath,
             owner: d.user ? `${d.user.firstName} ${d.user.lastName}`.trim() : "Unknown",

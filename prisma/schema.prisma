@@ -766,6 +766,7 @@ model Document {
   storagePath    String
   kind           String?
   status         String            @default("IN_REVIEW")
+  locked         Boolean           @default(false)
   isDemo         Boolean           @default(false)
   uploadedById   String?
   createdAt      DateTime          @default(now())

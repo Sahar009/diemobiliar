@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, FileText, Loader2, X } from "lucide-react";
+import { Check, FileText, Loader2, Lock, LockOpen, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export type AdminDocRow = {
   kind: string;
   kindLabel: string;
   status: string;
+  locked: boolean;
   mimeType: string | null;
   url: string;
   owner: string;
@@ -60,6 +61,23 @@ export function AdminDocsQueue({ rows }: { rows: AdminDocRow[] }) {
     const json = await res.json().catch(() => null);
     if (res.ok) router.refresh();
     else toast.error(json?.message ?? "Could not update document");
+    setBusy(null);
+  }
+
+  async function toggleLock(d: AdminDocRow) {
+    setBusy(`lock-${d.id}`);
+    const res = await fetch("/api/v1/admin/documents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: d.id, locked: !d.locked }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok) {
+      toast.success(d.locked ? "Document unlocked" : "Document locked — hidden from the user");
+      router.refresh();
+    } else {
+      toast.error(json?.message ?? "Could not update document");
+    }
     setBusy(null);
   }
 
@@ -127,6 +145,30 @@ export function AdminDocsQueue({ rows }: { rows: AdminDocRow[] }) {
                 )}>
                   {d.status.replaceAll("_", " ")}
                 </span>
+                {d.locked && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    <Lock className="h-3 w-3" /> Locked
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => toggleLock(d)}
+                  title={d.locked ? "Unlock — user can open the file again" : "Lock — user sees it but can't open the file"}
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
+                    d.locked
+                      ? "bg-neutral-800 text-white hover:bg-neutral-700"
+                      : "bg-neutral-100 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600"
+                  )}
+                >
+                  {busy === `lock-${d.id}` ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : d.locked ? (
+                    <Lock className="h-4.5 w-4.5" />
+                  ) : (
+                    <LockOpen className="h-4.5 w-4.5" />
+                  )}
+                </button>
                 {busy === d.id ? (
                   <Loader2 className="h-5 w-5 animate-spin text-neutral-400" />
                 ) : d.status === "IN_REVIEW" ? (

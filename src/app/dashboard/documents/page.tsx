@@ -97,6 +97,7 @@ export default async function DocumentsPage() {
                   url: d.storagePath,
                   kindLabel: DOC_KIND_LABELS[d.kind ?? ""] ?? "Document",
                   status: ((d.status ?? "IN_REVIEW") as DocStatus),
+                  locked: d.locked,
                   mimeType: d.mimeType,
                   appLabel: app ? `${APP_TYPE_LABELS[applicationTypeOf(app.data)]} ${app.reference}` : null,
                   date: d.createdAt.toISOString().slice(0, 10),

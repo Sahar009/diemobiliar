@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, Download, FileText } from "lucide-react";
+import { ArrowLeft, Download, FileText, Lock } from "lucide-react";
 import { getCurrentUser } from "@/services/auth.service";
 import { getUserApplication } from "@/services/application.service";
 import { prisma } from "@/lib/prisma";
@@ -223,7 +223,9 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
                 return (
                   <li key={d.id} className="flex items-center gap-3 py-2.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
-                      {d.mimeType.startsWith("image/") ? (
+                      {d.locked ? (
+                        <Lock className="h-4 w-4 text-neutral-500" />
+                      ) : d.mimeType.startsWith("image/") ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={d.storagePath} alt="" className="h-full w-full object-cover" />
                       ) : (
@@ -237,23 +239,28 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
                       <p className="truncate text-xs text-muted-foreground">
                         {d.fileName}
                         {meta ? ` · ${meta.label}` : ""}
+                        {d.locked ? " · locked" : ""}
                       </p>
                     </div>
-                    <a
-                      href={d.storagePath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
-                    >
-                      View
-                    </a>
-                    <a
-                      href={dl(d.storagePath)}
-                      title={`Download ${d.fileName}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#c01420]/10 text-[#c01420] transition-colors hover:bg-[#c01420]/20"
-                    >
-                      <Download className="h-4 w-4" />
-                    </a>
+                    {!d.locked && (
+                      <>
+                        <a
+                          href={d.storagePath}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
+                        >
+                          View
+                        </a>
+                        <a
+                          href={dl(d.storagePath)}
+                          title={`Download ${d.fileName}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#c01420]/10 text-[#c01420] transition-colors hover:bg-[#c01420]/20"
+                        >
+                          <Download className="h-4 w-4" />
+                        </a>
+                      </>
+                    )}
                   </li>
                 );
               })}
